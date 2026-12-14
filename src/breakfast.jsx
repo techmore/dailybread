@@ -25,6 +25,11 @@ export function Breakfast({ d, set, Num, money, stats }) {
   );
   return (
     <div className="breakfast">
+      <p className="notice">
+        Recipe testing only. Start breakfast service after actual bread sales
+        reach $2,000 in a month and registration and food-service approvals are
+        in place.
+      </p>
       {stats([
         ["Kaiser rolls", m.n],
         ["Total dough", m.mass + " g"],

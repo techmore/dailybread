@@ -1,5 +1,5 @@
 import { market, marketDefaults } from "./market.mjs";
-import { Weekend, BreakfastPreview } from "./market.jsx";
+import { Weekend } from "./market.jsx";
 import { Breakfast } from "./breakfast.jsx";
 import { ROI } from "./roi.jsx";
 import { closeMarket } from "./roi.mjs";
@@ -504,14 +504,16 @@ function Bakery() {
                   </article>
                 ))}
                 <div className="foot">
-                  <h3>Breakfast · future service</h3>
+                  <h3>Scale bread sales to $2,000 a month</h3>
                   <p>
-                    Sourdough Kaisers, sausage, egg and cheese. Separate
-                    projections pending business registration and food-service
-                    approvals.
+                    Across four weekends, target $500 per weekend.
+                    {p.gross < 500
+                      ? " This plan needs another " +
+                        money(500 - p.gross) +
+                        " in weekly bread sales."
+                      : " This plan reaches the target at sellout."}
                   </p>
-                  <BreakfastPreview {...{ d, p, money }} />
-                  <a href="?view=breakfast">Explore breakfast pricing →</a>
+                  <a href="?view=scale">Compare oven capacity →</a>
                 </div>
                 <p>
                   <a href="?view=batch&phase=2">Rack & tray scenarios →</a>

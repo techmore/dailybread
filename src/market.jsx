@@ -1,41 +1,6 @@
-import { breakfast, breakfastDefaults } from "./breakfast.mjs";
 import React from "react";
 import { fourLoads, family, market } from "./market.mjs";
 
-export function BreakfastPreview({ d, p, money }) {
-  const b = { ...breakfastDefaults, ...d.breakfast };
-  const m = breakfast(d, b);
-  const gross = m.pairs * b.deal;
-  const direct = m.pairs * m.pair + (m.n % 2) * m.bread;
-  return (
-    <details>
-      <summary>After approvals · breakfast projection</summary>
-      <p>
-        {m.pairs} specials × {money(b.deal)} for two sausage, egg and cheese
-        Kaisers plus coffee. Requires {m.loads} additional Kaiser oven{" "}
-        {m.loads === 1 ? "load" : "loads"}
-        plus griddle service.
-      </p>
-      <div className="line">
-        Extra gross<b>{money(gross)}</b>
-      </div>
-      <div className="line">
-        Breakfast direct costs<b>{money(direct)}</b>
-      </div>
-      <div className="line">
-        Combined gross<b>{money(p.gross + gross)}</b>
-      </div>
-      <div className="line">
-        Combined after costs<b>{money(p.contribution + gross - direct)}</b>
-      </div>
-      <p>
-        Assumes all complete specials sell. Bread for any odd roll is included.
-        Excludes labor, permits, fees, overhead and taxes. Separate from Store
-        totals.
-      </p>
-    </details>
-  );
-}
 export function Weekend({ d, p, set, money, time }) {
   const [fri, sat] = p.sessions;
   const reserve = (d.roi?.reserve ?? 1) * d.qty[0];
