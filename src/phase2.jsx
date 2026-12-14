@@ -1,14 +1,34 @@
+import { Materials } from "./materials.jsx";
 import React from "react";
-import { simulate, phaseDefaults, gearList, market } from "./phase2.mjs";
+import { simulate, phaseDefaults, gearList, loadQty } from "./phase2.mjs";
 import { sum } from "./plan.mjs";
 import { stamp } from "./trials.mjs";
 const clock = (t) => stamp(t + 4 * 1440);
 const dur = (t) => Math.floor(t / 60) + "h " + (t % 60) + "m";
 const grams = (x) => Math.round(x).toLocaleString() + " g";
 export function Phase2({ d, set, Num, money, stats }) {
-  const c = { ...phaseDefaults, ...d.rackPlan },
-    q = c.qty ?? market;
-  const change = (patch) => set({ ...d, rackPlan: { ...c, ...patch } });
+  const original = d;
+  const legacy = d.packSize === 4;
+  if (legacy)
+    d = { ...d, packSize: 8, roll: 75, price: [...d.price.slice(0, 2), 10] };
+  const c = {
+    ...phaseDefaults,
+    prices: d.rackPlan?.prices ?? phaseDefaults.prices,
+    owned: d.rackPlan?.owned ?? phaseDefaults.owned,
+    ...d.loadPlan,
+  };
+  const q = loadQty(c);
+  const change = (patch) => set({ ...original, loadPlan: { ...c, ...patch } });
+  const useQty = (qty) => change({ qty, byLoad: false });
+  const preset = () =>
+    change({
+      shelves: 2,
+      large: 3,
+      small: 4,
+      packs: 2,
+      counts: [2, 1, 1],
+      byLoad: true,
+    });
   const field = (k, label, min, max, step = 1, i = null) => (
     <Num
       label={label}
@@ -26,49 +46,117 @@ export function Phase2({ d, set, Num, money, stats }) {
       }
     />
   );
+  const testPrices = c.testPrices ?? [14, 8, 10];
+  const testGross = sum(q.map((v, i) => v * testPrices[i]));
   const m = simulate(d, q, c),
     alt = simulate(d, q, { ...c, split: !c.split });
   const { p, peak } = m,
     pickup = 1440 + d.windows[3] * 60;
   const options = [c.split ? alt : m, c.split ? m : alt];
-  const names = ["Large loaves", "Small loaves", "Roll four-packs"];
+  const names = ["Large loaves", "Small loaves", "Roll packs"];
   return (
     <div className="phase">
       <section>
         <small>Phase 2 · Home oven + rolling rack</small>
-        <h2>Friday market bake</h2>
+        <h2>Plan by oven load</h2>
         <p>
-          Try quantities here without changing your orders. The timing uses
-          Week’s Friday start and Saturday pickup. Prices, recipe and bake
-          lengths follow Store and Process.
+          Start with full loads, or set exact quantities for a partial load.
+          This preview leaves Store and Week orders unchanged.
         </p>
+        {legacy && (
+          <p className="warn">
+            Your saved Store uses four-packs. This preview uses eight rolls at
+            75 g for $10 per pack.{" "}
+            <a href="?view=store">Switch Store before selling →</a>
+          </p>
+        )}
         <div className="choices">
-          <button className="light" onClick={() => change({ qty: market })}>
-            12 / 8 / 16 example
+          <button className="light" onClick={preset}>
+            2 large + 1 small + 1 roll load
           </button>
-          <button
-            className="light"
-            onClick={() =>
-              change({ qty: d.qty.map((n, i) => n + d.orders[2][i]) })
-            }
-          >
-            Copy weekend orders
+          <button className="light" onClick={() => useQty([q[0], q[1], 2])}>
+            16 rolls · 2 packs
           </button>
+          <button className="light" onClick={() => useQty([q[0], q[1], 4])}>
+            32 rolls · 4 packs
+          </button>
+          {!legacy && (
+            <>
+              <button
+                className="light"
+                onClick={() => useQty(d.qty.map((n, i) => n + d.orders[2][i]))}
+              >
+                Copy weekend orders
+              </button>
+              <button
+                className="light"
+                onClick={() => useQty(d.batchQty ?? [6, 0, 0])}
+              >
+                Copy trial batch
+              </button>
+            </>
+          )}
+        </div>
+        <div className="switch">
           <button
-            className="light"
-            onClick={() => change({ qty: d.batchQty ?? [6, 0, 0] })}
+            aria-pressed={c.byLoad}
+            onClick={() => change({ byLoad: true, counts: m.runs })}
           >
-            Copy trial batch
+            Full loads
+          </button>
+          <button aria-pressed={!c.byLoad} onClick={() => useQty(q)}>
+            Exact quantities
           </button>
         </div>
-        <div className="assumptions">
-          {names.map((n, i) => (
-            <label key={n}>
-              {n}
-              {field("qty", n, 0, 400, 1, i)}
-            </label>
-          ))}
+        <div className="loadcards">
+          {names.map((name, i) => {
+            const k = c.byLoad ? "counts" : "qty",
+              v = c.byLoad ? c.counts : q,
+              max = c.byLoad ? 100 : Math.max(400, v[i]);
+            const move = (delta) =>
+              change({ [k]: v.map((x, j) => (i === j ? x + delta : x)) });
+            const label = c.byLoad
+              ? ["Large loads", "Small loads", "Roll loads"][i]
+              : name;
+            return (
+              <div key={i}>
+                <small>{label}</small>
+                <div className="step">
+                  <button
+                    disabled={!v[i]}
+                    aria-label={"Decrease " + label}
+                    onClick={() => move(-1)}
+                  >
+                    −
+                  </button>
+                  {field(k, label, 0, max, 1, i)}
+                  <button
+                    disabled={v[i] >= max}
+                    aria-label={"Increase " + label}
+                    onClick={() => move(1)}
+                  >
+                    +
+                  </button>
+                </div>
+                <h3>
+                  {i === 2
+                    ? q[i] * d.packSize + " rolls"
+                    : q[i] + " " + name.toLowerCase()}
+                </h3>
+                <p>
+                  {i === 2 ? q[i] + " packs × " + d.packSize + " · " : ""}
+                  {m.runs[i]} {m.runs[i] === 1 ? "load" : "loads"} ·{" "}
+                  {money(q[i] * d.price[i])}
+                </p>
+                <b>{dur(m.runs[i] * d.minutes[i])} baking</b>
+              </div>
+            );
+          })}
         </div>
+        <p>
+          Full loads scale with shelf capacity. Exact quantities hold the order
+          steady when testing pan fit. Switching back rounds up to full loads.
+        </p>
         <div className="switch">
           {["All Friday", "Saturday rolls"].map((n, i) => (
             <button
@@ -81,9 +169,9 @@ export function Phase2({ d, set, Num, money, stats }) {
           ))}
         </div>
         <p>
-          {q[2]} four-packs = {q[2] * 4} rolls at {d.roll} g. One 13 × 18 in
-          sheet per oven shelf. Loaf pans sit directly on the oven racks. The
-          full-size carriers stay on the cart.
+          {q[2]} eight-packs = {q[2] * d.packSize} rolls at {d.roll} g. One 13 ×
+          18 in sheet per oven shelf. Loaf pans sit directly on the oven racks.
+          The full-size carriers stay on the cart.
         </p>
       </section>
       {stats([
@@ -96,6 +184,25 @@ export function Phase2({ d, set, Num, money, stats }) {
         <div>
           <section>
             <h2>Will it fit?</h2>
+            <p>
+              {c.shelves} shelves × {c.packs * d.packSize} rolls per sheet ={" "}
+              {m.cap[2] * d.packSize} rolls per full load. Four small pans per
+              shelf is a trial assumption, not verified capacity.
+            </p>
+            {q[1] > 0 && (
+              <button
+                className="light"
+                onClick={() =>
+                  change({
+                    qty: q,
+                    byLoad: false,
+                    small: c.small === 3 ? 4 : 3,
+                  })
+                }
+              >
+                Keep order · test {c.small === 3 ? 4 : 3} small pans per shelf
+              </button>
+            )}
             {names.map((n, i) => (
               <div key={n} className="line">
                 <span>
@@ -127,9 +234,9 @@ export function Phase2({ d, set, Num, money, stats }) {
               evenly.
             </p>
             <p>
-              {c.packs * 4} rolls per sheet · {grams(c.packs * 4 * d.roll)} of
-              dough.{" "}
-              {c.packs > 4
+              {c.packs * d.packSize} rolls per sheet ·{" "}
+              {grams(c.packs * d.packSize * d.roll)} of dough.{" "}
+              {c.packs * d.packSize > 16
                 ? "Crowded layout. Test expansion before counting on this capacity."
                 : "Test spacing after the final rise."}{" "}
               <a href="?view=week">Edit bake start and pickup →</a>
@@ -137,8 +244,9 @@ export function Phase2({ d, set, Num, money, stats }) {
             {q[2] > 0 && (
               <p>
                 A single roll load would need capacity for{" "}
-                {Math.ceil((q[2] * 4) / c.shelves)} rolls per shelf, or{" "}
-                {grams(Math.ceil((q[2] * 4) / c.shelves) * d.roll)} per sheet.
+                {Math.ceil((q[2] * d.packSize) / c.shelves)} rolls per shelf, or{" "}
+                {grams(Math.ceil((q[2] * d.packSize) / c.shelves) * d.roll)} per
+                sheet.
               </p>
             )}
           </section>
@@ -187,7 +295,7 @@ export function Phase2({ d, set, Num, money, stats }) {
                     {day.list.map((l, j) => (
                       <React.Fragment key={j}>
                         <span>
-                          {l.i === 2 ? l.count * 4 : l.count}{" "}
+                          {l.i === 2 ? l.count * d.packSize : l.count}{" "}
                           {["large", "small", "rolls"][l.i]}
                         </span>
                         <span>{clock(l.at)}</span>
@@ -206,6 +314,69 @@ export function Phase2({ d, set, Num, money, stats }) {
               </p>
             </section>
           )}
+          <section>
+            <small>Pricing trial · same portions</small>
+            <h2>Compare at sellout</h2>
+            <p>
+              Change trial prices without changing the menu. Weight uses the
+              cooled samples in Recipe or your {d.loss}% loss estimate.
+            </p>
+            {names.map((n, i) => {
+              const weight =
+                (!legacy || i !== 2) && d.cooled[i]
+                  ? d.cooled[i]
+                  : p.weights[i] * (1 - d.loss / 100);
+              return (
+                <div key={n}>
+                  <label>
+                    {n} · {money(d.price[i])} now
+                    <Num
+                      label={n + " trial price"}
+                      value={testPrices[i]}
+                      on={(v) =>
+                        change({
+                          testPrices: testPrices.map((x, j) =>
+                            i === j ? v : x,
+                          ),
+                        })
+                      }
+                    />
+                  </label>
+                  <p>
+                    {grams(weight)}{" "}
+                    {(!legacy || i !== 2) && d.cooled[i]
+                      ? "measured"
+                      : "estimated"}{" "}
+                    · {money((testPrices[i] * 28.349523125) / weight)}/oz{" "}
+                    {i === 2
+                      ? " · " + money(testPrices[i] / d.packSize) + " per roll"
+                      : ""}
+                  </p>
+                </div>
+              );
+            })}
+            <div className="line">
+              Current prices<b>{money(p.gross)}</b>
+            </div>
+            <div className="line">
+              Trial prices<b>{money(testGross)}</b>
+            </div>
+            <div className="line">
+              Change per bake<b>{money(testGross - p.gross)}</b>
+            </div>
+            <p>
+              Check a local loaf alongside yours for cooled weight, sandwich
+              slices and next-day texture.{" "}
+              <a href="?view=recipe">Enter measured weights →</a>
+            </p>
+          </section>
+          <Materials
+            d={original}
+            batches={[p]}
+            money={money}
+            set={set}
+            title="Oven plan"
+          />
           <section>
             <h2>Phase 2 equipment</h2>
             <p>

@@ -34,7 +34,7 @@ export function batch(d, qty, day = 2, actual = false) {
     }
     if (l.i === 2) packs += l.count;
     else loaves += l.count;
-    l.racks = Math.ceil(loaves / 4) + Math.ceil(packs / 3);
+    l.racks = Math.ceil(loaves / 4) + Math.ceil((packs * d.packSize) / 12);
     racks = Math.max(racks, l.racks);
   }
   const baking = sum(loads.map((l) => l.out - l.at)),

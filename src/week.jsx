@@ -1,3 +1,4 @@
+import { Materials } from "./materials.jsx";
 import React from "react";
 import {
   plan,
@@ -176,7 +177,7 @@ export function Week({ d, set, money, stats, row }) {
                 {money(d.price[1])}
               </b>
               <b>
-                4 rolls
+                {d.packSize} rolls
                 <br />
                 {money(d.price[2])}
               </b>
@@ -260,6 +261,7 @@ export function Week({ d, set, money, stats, row }) {
               Saturday recipe schedule. Use one schedule per bake.
             </p>
           </section>
+          <Materials {...{ d, set, money, batches, title: "Whole week" }} />
           {batches.map((b) => (
             <section key={b.i}>
               <small>
@@ -278,8 +280,9 @@ export function Week({ d, set, money, stats, row }) {
                 }
               </h2>
               <p>
-                {b.q[0]} large · {b.q[1]} small · {b.q[2]} four-packs ·{" "}
-                {weight(b.total)} dough · {money(b.gross)}
+                {b.q[0]} large · {b.q[1]} small · {b.q[2]} packs (
+                {b.q[2] * d.packSize} rolls) · {weight(b.total)} dough ·{" "}
+                {money(b.gross)}
               </p>
               {b.flags.map((s, i) => (
                 <p className="warn" key={i}>
@@ -415,7 +418,7 @@ export function Week({ d, set, money, stats, row }) {
             ))}
             <p>
               Trial limits · 6 kg dough per bulk tub, 2 kg build per starter
-              tub, 12 rolls per sheet, 4 loaves or 12 rolls per cooling level.
+              tub, 16 rolls per sheet, 4 loaves or 12 rolls per cooling level.
               Divide evenly. Check expansion, pan fit and fridge space.
             </p>
             <p>

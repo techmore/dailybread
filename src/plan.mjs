@@ -1,12 +1,14 @@
+import { items } from "./materials.mjs";
 import { trialDefaults, weekDefaults, schedule } from "./trials.mjs";
 export const defaults = {
   ...trialDefaults,
   ...weekDefaults,
-  qty: [6, 4, 3],
+  qty: [12, 8, 4],
   sold: [0, 0, 0],
-  price: [15, 9, 6],
+  price: [15, 9, 10],
   small: 600,
-  roll: 85,
+  roll: 75,
+  packSize: 8,
   recipe: [500, 340, 100, 57, 40, 11],
   packsUSD: [32.64, 16.56, 2.15, 10.2, 17.01, 21.33],
   waterUSD: 0,
@@ -18,7 +20,8 @@ export const defaults = {
   rate: 0.17,
   oven: 0,
   capacity: [6, 1],
-  packs: [3, 1],
+  smallCapacity: [8, 1],
+  packs: [4, 1],
   power: [1.8, 0.85],
   heat: [0.8, 0.25],
   minutes: [45, 35, 22],
@@ -48,11 +51,11 @@ export const sum = (a) => a.reduce((x, y) => x + y, 0);
 export function plan(d) {
   const [f, w, s, b, h, t] = d.recipe,
     large = sum(d.recipe),
-    weights = [large, d.small, d.roll * 4];
+    weights = [large, d.small, d.roll * d.packSize];
   const parts = (g) => d.recipe.map((x) => (x * g) / large);
-  const lb = 453.59237;
+
   const [flour, honey, salt, butter, serve, oil] = d.packsUSD.map(
-    (v, i) => v / [36 * lb, 5 * lb, 4 * lb, 4 * lb, 2 * lb, 3000][i],
+    (v, i) => v / (items[i][2] * items[i][3]),
   );
   const rates = [flour, d.waterUSD / 1000, 0, butter, honey, salt];
   const passes = d.middle ? 3 : 2;
@@ -66,7 +69,9 @@ export function plan(d) {
     grams = parts(total);
   const loads = [];
   d.qty.forEach((q, i) => {
-    const size = (i === 2 ? d.packs : d.capacity)[d.oven];
+    const size = (i === 2 ? d.packs : i === 1 ? d.smallCapacity : d.capacity)[
+      d.oven
+    ];
     for (let n = q; n > 0; n -= size) {
       const count = Math.min(n, size),
         prev = loads.at(-1),
@@ -90,7 +95,9 @@ export function plan(d) {
   });
   const ovens = d.power.map((kw, j) => {
     const runs = d.qty.map((q, i) =>
-      Math.ceil(q / (i === 2 ? d.packs : d.capacity)[j]),
+      Math.ceil(
+        q / (i === 2 ? d.packs : i === 1 ? d.smallCapacity : d.capacity)[j],
+      ),
     );
     const minutes = sum(runs.map((n, i) => n * d.minutes[i]));
     const kwh = total
@@ -122,6 +129,7 @@ export function plan(d) {
     oil: (total * d.oilML) / large,
     serving: sum(d.qty) * d.dollopG,
     perDollop,
+    packSize: d.packSize,
     weights,
     grams,
     parts,
@@ -216,9 +224,11 @@ export function kit(batches) {
     starter: peak((b) => Math.ceil((b.seed * 11) / 2000)),
     large: peak((b) => b.q[0]),
     small: peak((b) => b.q[1]),
-    sheets: peak((b) => Math.ceil(b.q[2] / 3)),
+    sheets: peak((b) => Math.ceil((b.q[2] * b.packSize) / 16)),
     racks: peak(
-      (b) => Math.ceil((b.q[0] + b.q[1]) / 4) + Math.ceil(b.q[2] / 3),
+      (b) =>
+        Math.ceil((b.q[0] + b.q[1]) / 4) +
+        Math.ceil((b.q[2] * b.packSize) / 12),
     ),
   };
 }

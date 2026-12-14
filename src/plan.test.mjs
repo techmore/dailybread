@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import { defaults, plan, sum } from "./plan.mjs";
 test("Saturday menu and staggered oven schedule", () => {
   const p = plan(defaults);
-  assert.deepEqual(p.weights, [1048, 600, 340]);
-  assert.equal(p.gross, 144);
+  assert.deepEqual(p.weights, [1048, 600, 600]);
+  assert.equal(p.gross, 292);
   assert.equal(p.salt, 2);
-  assert.equal(p.seed, 87);
+  assert.equal(p.seed, 175);
   assert.deepEqual(
     p.loads.map((l) => l.start),
-    [900, 955, 1000],
+    [900, 955, 1010, 1055],
   );
-  assert.equal(p.loads.at(-1).end, 1022);
-  assert.equal(p.total, 9708);
-  assert.equal(p.ovens[1].runs, 13);
+  assert.equal(p.loads.at(-1).end, 1077);
+  assert.equal(p.total, 19776);
+  assert.equal(p.ovens[1].runs, 24);
 });
 test("split loads conserve dough and costs", () => {
   for (const qty of [
@@ -38,7 +38,7 @@ test("Costco cart and finishes", () => {
   const p = plan(defaults),
     two = plan({ ...defaults, middle: false });
   assert.equal(sum(defaults.packsUSD).toFixed(2), "99.89");
-  assert.equal(p.serving, 91);
+  assert.equal(p.serving, 168);
   assert.ok(
     Math.abs(p.food - two.food - ((p.brush / 3) * 10.2) / (4 * 453.59237)) <
       1e-8,
@@ -57,7 +57,7 @@ import {
   schedule,
 } from "./trials.mjs";
 test("gross sales, capacity and time", () => {
-  assert.equal(salesModel(defaults).monthly, 576);
+  assert.equal(salesModel(defaults).monthly, 1168);
   assert.deepEqual(
     targets(defaults).map((t) => t.n),
     [34, 17, 12],
@@ -84,7 +84,7 @@ test("Friday shares one session with Saturday. Next seed is retained", () => {
   };
   const batches = weekly(d);
   assert.equal(batches.length, 3);
-  assert.deepEqual(batches[2].q, [7, 4, 3]);
+  assert.deepEqual(batches[2].q, [13, 8, 4]);
   for (const [i, b] of batches.entries())
     assert.ok(b.seed * 11 - b.grams[2] >= batches[(i + 1) % 3].seed);
   assert.ok(
@@ -109,12 +109,12 @@ test("Vue power integration", () => {
 import { kit } from "./plan.mjs";
 test("proofing kit sized for peak, not weekly total", () => {
   assert.deepEqual(kit(weekly(defaults)), {
-    tubs: 2,
-    starter: 1,
-    large: 6,
-    small: 4,
-    sheets: 1,
-    racks: 4,
+    tubs: 4,
+    starter: 2,
+    large: 12,
+    small: 8,
+    sheets: 2,
+    racks: 8,
   });
   const t = targets(defaults)[1];
   assert.equal(
@@ -141,26 +141,26 @@ test("batch timing, starter, rack overlap and tub sizing", () => {
   assert.equal(big.racks, 5);
   assert.equal(batch({ ...defaults, coolHours: 1 }, [17, 0, 0]).racks, 3);
   assert.equal(batch(defaults, [0, 0, 0]), null);
-  assert.equal(batch(defaults, null, 2, true).total, 9708);
+  assert.equal(batch(defaults, null, 2, true).total, 19776);
 });
 import { simulate, phaseDefaults, market } from "./phase2.mjs";
 test("phase 2 Saturday rolls, seating and cost", () => {
   const m = simulate(defaults, market, phaseDefaults);
-  assert.deepEqual(m.runs, [2, 2, 2]);
-  assert.equal(m.p.total, 22816);
-  assert.equal(m.p.gross, 348);
-  assert.equal(m.baking, 204);
-  assert.equal(m.ready, 1440 + 8 * 60 + 24);
-  assert.deepEqual(m.peak, { proof: 5, cooling: 6, both: 6, carriers: 6 });
-  assert.deepEqual(m.qty, [1, 6, 6, 4, 12, 8, 4, 2]);
-  assert.equal(sum(m.costs).toFixed(2), "891.58");
+  assert.deepEqual(m.runs, [2, 1, 1]);
+  assert.equal(m.p.total, 19776);
+  assert.equal(m.p.gross, 292);
+  assert.equal(m.baking, 147);
+  assert.equal(m.ready, 1440 + 7 * 60 + 52);
+  assert.deepEqual(m.peak, { proof: 5, cooling: 5, both: 6, carriers: 6 });
+  assert.deepEqual(m.qty, [1, 6, 5, 2, 12, 8, 4, 2]);
+  assert.equal(sum(m.costs).toFixed(2), "862.11");
   assert.equal(
     sum(simulate(defaults, market, { ...phaseDefaults, owned: m.qty }).costs),
     0,
   );
   assert.deepEqual(
-    simulate(defaults, market, { ...phaseDefaults, small: 4 }).runs,
-    [2, 1, 2],
+    simulate(defaults, market, { ...phaseDefaults, small: 3 }).runs,
+    [2, 2, 1],
   );
   assert.ok(simulate(defaults, [0, 0, 0], phaseDefaults).qty.every((v) => !v));
 });
@@ -170,10 +170,53 @@ test("Friday-only peak allows reuse, tall spacing needs two carts", () => {
     split: false,
     stride: 3,
   });
-  assert.equal(m.peak.both, 10);
-  assert.equal(m.peak.proof, 9);
+  assert.equal(m.peak.both, 8);
+  assert.equal(m.peak.proof, 7);
   assert.equal(m.qty[0], 2);
-  assert.equal(m.ready, 1360);
-  assert.equal(m.days[0].last, 1244);
+  assert.equal(m.ready, 1315);
+  assert.equal(m.days[0].last, 1167);
   assert.equal(m.timeline.at(-1).cooling, 0);
+});
+import { materials } from "./materials.mjs";
+import { loadQty } from "./phase2.mjs";
+test("loads and retail units are independent", () => {
+  assert.deepEqual(loadQty(phaseDefaults), [12, 8, 4]);
+  assert.deepEqual(loadQty({ ...phaseDefaults, small: 3 }), [12, 6, 4]);
+  const half = simulate(defaults, [12, 8, 2], phaseDefaults);
+  assert.equal(half.p.gross, 272);
+  assert.equal(half.runs[2], 1);
+  assert.equal(half.p.weights[2], 600);
+  const old = plan({
+    ...defaults,
+    qty: [6, 4, 3],
+    price: [15, 9, 6],
+    roll: 85,
+    packSize: 4,
+    packs: [3, 1],
+  });
+  assert.equal(old.total, 9708);
+  assert.equal(old.gross, 144);
+});
+test("unit prices, fractional usage, inventory and whole-pack rounding", () => {
+  const p = plan(defaults),
+    r = materials(defaults, [p]);
+  assert.equal(r.rows[0].price, 10.88);
+  assert.equal(r.rows[0].used.toFixed(3), "1.907");
+  assert.equal(r.rows[0].buy, 2);
+  assert.equal(r.rows[1].amount.toFixed(1), "754.8");
+  assert.equal(r.spend.toFixed(2), "89.01");
+  assert.equal(
+    materials({ ...defaults, stock: [0, 900] }, [p]).spend.toFixed(2),
+    "72.45",
+  );
+  for (const d of [
+    defaults,
+    { ...defaults, waterUSD: 1.5, middle: false },
+    { ...defaults, qty: [0, 0, 0] },
+  ]) {
+    const z = materials(d, weekly(d));
+    assert.ok(
+      Math.abs(sum(z.rows.map((a) => a.cost)) + z.waterCost - z.food) < 1e-7,
+    );
+  }
 });

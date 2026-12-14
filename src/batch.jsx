@@ -1,3 +1,4 @@
+import { Materials } from "./materials.jsx";
 import { Phase2 } from "./phase2.jsx";
 import React, { useState } from "react";
 import { batch } from "./batch.mjs";
@@ -13,8 +14,9 @@ const duration = (m) =>
     .join(" ") || "0 min";
 const grams = (n) => Number(n.toFixed(1)).toLocaleString("en-US") + " g";
 const kg = (n) => (n / 1000).toFixed(3) + " kg";
-const products = ["Large", "Small", "Four-packs"];
+
 export function Batch({ d, set, stats, money, Num }) {
+  const products = ["Large", "Small", d.packSize + "-packs"];
   const [pos, select] = useState(0);
   const mode = d.batchMode ?? "trial",
     actual = mode !== "trial",
@@ -195,7 +197,7 @@ export function Batch({ d, set, stats, money, Num }) {
                 <div className="focusload" aria-live="polite">
                   <h3>
                     {l.count} ×{" "}
-                    {["large loaf", "small loaf", "roll four-pack"][l.i]}
+                    {["large loaf", "small loaf", d.packSize + "-pack"][l.i]}
                   </h3>
                   <p>
                     {grams(l.mass)} dough · {grams(l.grams[2])} starter ·{" "}
@@ -233,6 +235,7 @@ export function Batch({ d, set, stats, money, Num }) {
                   </p>
                 ))}
               </section>
+              <Materials {...{ d, set, money, batches: [b] }} />
               <section>
                 <small>
                   {stamp(b.steps.find((s) => s.name === "Feed starter").a)} ·
@@ -321,7 +324,8 @@ export function Batch({ d, set, stats, money, Num }) {
           in <a href="?view=week">Week</a>.
         </p>
         <div className="assumptions">
-          {setting("capacity", "Loaves per load", d.oven, 1, 40)}
+          {setting("capacity", "Large per load", d.oven, 1, 40)}
+          {setting("smallCapacity", "Small per load", d.oven, 1, 40)}
           {setting("packs", "Packs per load", d.oven, 1, 40)}
           {names.map((n, i) => setting("minutes", n + " · min", i, 1))}
           {setting("gap", "Gap · min", null, 0, 120)}

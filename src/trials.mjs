@@ -176,7 +176,7 @@ export function schedule(d, p, index) {
     add(
       t,
       end,
-      "Bake " + l.count + " × " + ["large", "small", "four-pack"][l.i],
+      "Bake " + l.count + " × " + ["large", "small", d.packSize + "-pack"][l.i],
     );
   });
   const longest = (end - d.minutes[p.loads.at(-1).i] - chill) / 60;

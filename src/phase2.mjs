@@ -1,5 +1,5 @@
 import { plan, sum } from "./plan.mjs";
-export const market = [12, 8, 16];
+export const market = [12, 8, 4];
 export const gearList = [
   [
     "VEVOR 20-tier cart",
@@ -41,8 +41,10 @@ export const gearList = [
 export const phaseDefaults = {
   shelves: 2,
   large: 3,
-  small: 3,
-  packs: 4,
+  small: 4,
+  packs: 2,
+  counts: [2, 1, 1],
+  byLoad: true,
   split: true,
   sat: 6,
   cool: 1.5,
@@ -111,7 +113,8 @@ export function simulate(d, q, c) {
     delta.forEach((v, i) => (space[i] += v));
     const carriers = Math.ceil(space[0] / 4),
       proof = carriers + Math.ceil(space[1] / c.packs);
-    const cooling = Math.ceil(space[2] / 4) + Math.ceil(space[3] / 3);
+    const cooling =
+      Math.ceil(space[2] / 4) + Math.ceil((space[3] * d.packSize) / 12);
     for (const [k, v] of Object.entries({
       proof,
       cooling,
@@ -156,4 +159,10 @@ export function simulate(d, q, c) {
     ready: Math.max(0, ...days.map((x) => x.ready)),
     conflict: days.length > 1 && days[0].last > days[1].pre,
   };
+}
+
+export function loadQty(c) {
+  return c.byLoad
+    ? [c.large, c.small, c.packs].map((n, i) => c.counts[i] * n * c.shelves)
+    : c.qty;
 }

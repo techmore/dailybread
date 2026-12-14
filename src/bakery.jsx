@@ -1,3 +1,4 @@
+import { Materials } from "./materials.jsx";
 import { Batch } from "./batch.jsx";
 import { Trials } from "./trials.jsx";
 import { weekly } from "./plan.mjs";
@@ -38,7 +39,15 @@ function time(m) {
 const key = "dailybread.shop.v1";
 function read() {
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(key)) };
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (!saved) return defaults;
+    return {
+      ...defaults,
+      ...saved,
+      packSize: saved.packSize ?? 4,
+      smallCapacity:
+        saved.smallCapacity ?? saved.capacity ?? defaults.smallCapacity,
+    };
   } catch {
     return defaults;
   }
@@ -383,7 +392,7 @@ function Bakery() {
         {page === 0 && (
           <>
             <a className="notice" href="?view=batch&phase=2">
-              Phase 2 · Size the rack and compare Friday vs. Saturday rolls →
+              Plan by oven load · Timing, rack space and ingredient costs →
             </a>
             <a className="notice" href="?view=week">
               Plan weekly orders around work · {money(d.goal)} monthly sales
@@ -400,8 +409,47 @@ function Bakery() {
                 <h2>Market menu</h2>
                 <p>
                   Set prices before selling. Each price locks at the first sale.
-                  Count a four-pack as one unit.
+                  One pack of {d.packSize} rolls counts as a sale unit.{" "}
+                  {d.qty[2]} packs = {d.qty[2] * d.packSize} rolls.
                 </p>
+                {d.packSize === 4 && (
+                  <div className="warn">
+                    <p>
+                      Saved four-pack plan retained. The new load calculator
+                      previews eight-packs separately.
+                    </p>
+                    <button
+                      className="light"
+                      disabled={d.sold.some(Boolean)}
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "Switch to 75 g rolls at $10 per eight-pack? Existing roll orders will round up to whole eight-packs. Saturday will use 4 packs (32 rolls). Your loaf quantities stay the same.",
+                          )
+                        )
+                          set({
+                            ...d,
+                            packSize: 8,
+                            roll: 75,
+                            price: [...d.price.slice(0, 2), 10],
+                            qty: [...d.qty.slice(0, 2), 4],
+                            packs: [4, 1],
+                            orders: d.orders.map((q) => [
+                              q[0],
+                              q[1],
+                              Math.ceil(q[2] / 2),
+                            ]),
+                            checks: {},
+                            weekSteps: {},
+                            batchQty: undefined,
+                            cooled: [...d.cooled.slice(0, 2), 0],
+                          });
+                      }}
+                    >
+                      Switch to eight-packs before selling
+                    </button>
+                  </div>
+                )}
                 {names.map((name, i) => (
                   <article key={i}>
                     <div className="product">
@@ -409,8 +457,10 @@ function Bakery() {
                       <div>
                         <h3>{name}</h3>
                         <p>
-                          {i === 2 ? "4 × " + g(d.roll) : g(p.weights[i])} dough
-                          · {d.qty[i] - d.sold[i]} left
+                          {i === 2
+                            ? d.packSize + " × " + g(d.roll)
+                            : g(p.weights[i])}{" "}
+                          dough · {d.qty[i] - d.sold[i]} left
                         </p>
                       </div>
                     </div>
@@ -440,7 +490,8 @@ function Bakery() {
                   <small>Friday · combined pickups</small>
                   <h2>{weekend.length} oven loads</h2>
                   <p>
-                    {ovenNames[d.oven]} · {d.capacity[d.oven]} loaves per load
+                    {ovenNames[d.oven]} · {d.capacity[d.oven]} large or{" "}
+                    {d.smallCapacity[d.oven]} small per load
                   </p>
                   {weekend.map((l, j) => (
                     <div className="line" key={j}>
@@ -448,7 +499,8 @@ function Bakery() {
                         {time(l.start - d.start * 60 + d.ovenAt * 60)}
                       </span>
                       <b>
-                        {l.count} × {["large", "small", "4-pack"][l.i]}
+                        {l.count} ×{" "}
+                        {["large", "small", d.packSize + "-pack"][l.i]}
                       </b>
                     </div>
                   ))}
@@ -549,7 +601,11 @@ function Bakery() {
                           <h3>
                             {l.count} × {names[l.i].toLowerCase()}
                             {l.i === 2
-                              ? " four-pack (" + l.count * 4 + " rolls)"
+                              ? " " +
+                                d.packSize +
+                                "-pack (" +
+                                l.count * d.packSize +
+                                " rolls)"
                               : ""}
                           </h3>
                           {formula(l.grams)}
@@ -619,14 +675,16 @@ function Bakery() {
                           d.qty[1] +
                           " small and " +
                           d.qty[2] +
-                          " four-packs.",
+                          " packs of " +
+                          d.packSize +
+                          ".",
                       )}
                       {p.serving > 0 &&
                         check(
                           "serve",
                           "Serve " +
                             g(d.dollopG) +
-                            " Kerrygold per loaf or four-pack.",
+                            " Kerrygold per loaf or roll pack.",
                         )}
                       <a href="?view=store">Record sales →</a>
                     </section>
@@ -654,12 +712,13 @@ function Bakery() {
                       ))}
                     </div>
                   )}
-                  {row("capacity", "Loaves per load", d.oven, 1, 40, 1)}
-                  {row("packs", "Four-packs per load", d.oven, 1, 40, 1)}
+                  {row("capacity", "Large per load", d.oven, 1, 40, 1)}
+                  {row("smallCapacity", "Small per load", d.oven, 1, 40, 1)}
+                  {row("packs", "Roll packs per load", d.oven, 1, 40, 1)}
                   <p>
                     One product per load. For a two-load trial, plan up to{" "}
-                    {d.capacity[d.oven]} large and {d.capacity[d.oven]} small
-                    with no rolls.
+                    {d.capacity[d.oven]} large and {d.smallCapacity[d.oven]}{" "}
+                    small with no rolls.
                   </p>
                 </section>
                 <section>
@@ -701,7 +760,7 @@ function Bakery() {
               ["Large dough", g(p.weights[0])],
               ["Hydration", p.hydration.toFixed(1) + "%"],
               ["Added salt", p.salt.toFixed(1) + "%"],
-              ["Four-pack", g(p.weights[2])],
+              [d.packSize + "-pack", g(p.weights[2])],
             ])}
             <div className="layout">
               <div>
@@ -773,8 +832,8 @@ function Bakery() {
                     </div>
                   ))}
                   <p>
-                    Measure the widest part of each cooled loaf. Try four rolls
-                    in a square. Leave room to twist and tie without crushing
+                    Measure the widest part of each cooled loaf. Try the rolls
+                    in two rows. Leave room to twist and tie without crushing
                     the top.
                   </p>
                   <a href="https://www.clearbags.com/packaging/food-safe-packaging/bread-bags">
@@ -789,8 +848,8 @@ function Bakery() {
                     </a>
                   </p>
                   <p>
-                    Enter actual grams per sale unit, including all four rolls
-                    without the bag. Zero means unmeasured.
+                    Enter actual grams per sale unit, including all {d.packSize}{" "}
+                    rolls without the bag. Zero means unmeasured.
                   </p>
                   {names.map((n, i) => (
                     <div key={i}>
@@ -831,7 +890,7 @@ function Bakery() {
                     <b>Contrib.</b>
                     {names.map((n, i) => (
                       <React.Fragment key={i}>
-                        <span>{i === 2 ? "4 rolls" : n}</span>
+                        <span>{i === 2 ? d.packSize + " rolls" : n}</span>
                         {field("price", n + " price", i)}
                         <span>{money(p.unit[i])}</span>
                         <span>{money(d.price[i] - p.unit[i])}</span>
@@ -844,6 +903,9 @@ function Bakery() {
                     equipment.
                   </p>
                 </section>
+                <Materials
+                  {...{ d, set, money, batches: [p], title: "Saturday store" }}
+                />
                 <section>
                   <h2>Compare ovens</h2>
                   <p>
@@ -869,8 +931,9 @@ function Bakery() {
                       {row("power", "Average kW", i)}
                       {row("heat", "Preheat kWh", i)}
                       {row("gapKW", "Average kW during gaps", i)}
-                      {row("capacity", "Loaves per load", i, 1, 40, 1)}
-                      {row("packs", "Four-packs per load", i, 1, 40, 1)}
+                      {row("capacity", "Large per load", i, 1, 40, 1)}
+                      {row("smallCapacity", "Small per load", i, 1, 40, 1)}
+                      {row("packs", "Roll packs per load", i, 1, 40, 1)}
                     </div>
                   ))}
                   <p>
@@ -918,7 +981,7 @@ function Bakery() {
                   </label>
                   {row("dollopG", "Kerrygold · g per sale unit")}
                   <p>
-                    One dollop per loaf or four-pack · {money(p.perDollop)}{" "}
+                    One dollop per loaf or roll pack · {money(p.perDollop)}{" "}
                     each. Enter zero to skip.
                   </p>
                 </section>

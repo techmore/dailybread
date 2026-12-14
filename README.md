@@ -18,4 +18,6 @@ Use ?view=batch to try quantities without editing orders or step through the act
 
 ## Phase 2
 
-Open ?view=batch&phase=2 for the separate home-oven and VEVOR rack scenario. It starts with 12 large loaves, 8 small and 16 four-packs. Copy weekend or trial quantities explicitly. This view keeps its own per-shelf capacities and inventory, leaving Store and Week unchanged. It assumes shaped, oven-ready dough, a movable division between proofing and cooling, and prompt removal of cool bread. It does not replace cold storage. Verify pan fit and cooling times before purchasing.
+Open ?view=batch&phase=2 for the separate home-oven and VEVOR rack scenario. It starts with two loads of six large loaves, one trial load of eight small loaves and one load of 32 rolls (four eight-packs). Copy weekend or trial quantities explicitly. This view keeps its own per-shelf capacities and inventory, leaving Store and Week unchanged. It assumes shaped, oven-ready dough, a movable division between proofing and cooling, and prompt removal of cool bread. It does not replace cold storage. Verify pan fit and cooling times before purchasing.
+
+Choose Full loads to size the menu from shelf capacity or Exact quantities to preserve order counts. Existing four-pack sales stay intact. Store offers a separate eight-pack conversion before sales. Raw materials shows recipe-equivalent starter inputs, butter for finishing and service, fractional Costco package use, and rounded purchases after on-hand stock. Trial prices leave sales and portions unchanged.
