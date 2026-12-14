@@ -893,3 +893,14 @@ input[type="file"] {
     font-size: 12px;
   }
 }
+.prep progress {display:block;width:100%;accent-color:var(--ink);margin:16px 0 4px}
+.prep label {align-items:flex-start; justify-content:flex-start; gap:12px; font-weight:400; color:var(--ink);font-size:15px; padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.prep input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--ink);margin:2px 0}
+.prep label:has(:checked) {color:var(--muted);background:#eef3e8}
+.prepNote{margin-top:18px;overflow-wrap:anywhere}
+.prep textarea {width:100%;min-height:110px}
+.paperNote {display:none}
+@media(max-width:1190px){nav a{padding-inline:4px;gap:3px}}
+@media(max-width:1000px){header>div{flex-direction:column}nav{width:100%;justify-content:space-around}}
+@media(max-width:840px){nav{display:grid;grid-template-columns:repeat(5,1fr)}nav a{font-size:12px;padding:6px 0}}
+@media print{.prep textarea{display:none}.paperNote{display:block;white-space:pre-wrap}.prep label,.prepNote{break-inside:avoid}.prep aside{position:static}}

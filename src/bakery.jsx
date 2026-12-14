@@ -1,3 +1,4 @@
+import { Prep } from "./prep.jsx";
 import { Materials } from "./materials.jsx";
 import { Batch } from "./batch.jsx";
 import { Trials } from "./trials.jsx";
@@ -162,6 +163,7 @@ const tabs = [
     "Week",
     "Batch",
     "Scale",
+    "Prep",
   ],
   icons = [
     Store,
@@ -172,6 +174,7 @@ const tabs = [
     CalendarDays,
     Layers,
     ChartNoAxesCombined,
+    ClipboardList,
   ];
 const ovenNames = ["Full-size oven", "Toaster oven"];
 function Bakery() {
@@ -387,6 +390,8 @@ function Bakery() {
                   "Oven trials",
                   "Weekly orders",
                   "Batch calculator",
+                  "Scale",
+                  "Home bakery preparation",
                 ][page]
               }
             </h1>
@@ -399,6 +404,7 @@ function Bakery() {
             view first.
           </p>
         )}
+        {page === 8 && <Prep d={d} set={set} />}
         {page === 6 && <Batch {...{ d, set, stats, money, Num }} />}
         {page === 5 && <Week {...{ d, set, money, stats, row }} />}
         {page === 4 && <Trials {...{ d, p, set, row, money, stats }} />}
@@ -420,6 +426,7 @@ function Bakery() {
             <div className="layout">
               <section>
                 <h2>Market menu</h2>
+                <p><a href="?view=prep">Before selling · PA home bakery checklist →</a></p>
                 <a href="?view=trials">
                   Wednesday oven test · plan Friday loads →
                 </a>
