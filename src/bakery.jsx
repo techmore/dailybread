@@ -1,3 +1,4 @@
+import { Breakfast } from "./breakfast.jsx";
 import { ROI } from "./roi.jsx";
 import { closeMarket } from "./roi.mjs";
 import { Prep } from "./prep.jsx";
@@ -9,6 +10,7 @@ import { Week } from "./week.jsx";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Coffee,
   CalendarDays,
   Layers,
   ClipboardList,
@@ -171,6 +173,7 @@ const tabs = [
     "Batch",
     "Scale",
     "Prep",
+    "Breakfast",
   ],
   icons = [
     Store,
@@ -182,6 +185,7 @@ const tabs = [
     Layers,
     ChartNoAxesCombined,
     ClipboardList,
+    Coffee,
   ];
 const ovenNames = ["Full-size oven", "Toaster oven"];
 function Bakery() {
@@ -398,6 +402,7 @@ function Bakery() {
                   "Batch calculator",
                   "Oven payback & savings",
                   "Home bakery preparation",
+                  "Sourdough Kaiser rolls",
                 ][page]
               }
             </h1>
@@ -410,6 +415,7 @@ function Bakery() {
             view first.
           </p>
         )}
+        {page === 9 && <Breakfast {...{ d, set, money, stats, Num }} />}
         {page === 7 && <ROI {...{ d, set, p, money, stats, Num }} />}
         {page === 8 && <Prep d={d} set={set} />}
         {page === 6 && <Batch {...{ d, set, stats, money, Num }} />}

@@ -336,3 +336,29 @@ test("family trial scales starter and costs without touching Store", () => {
   assert.ok(m.margin < estimate(defaults).margin);
   assert.equal(plan(defaults).weights[0], 1048);
 });
+
+import { breakfast, breakfastDefaults } from "./breakfast.mjs";
+test("Kaiser trial makes twelve rolls and six pairs", () => {
+  const m = breakfast(defaults, breakfastDefaults);
+  assert.deepEqual(m.grams, [584, 393, 115, 30, 13, 65]);
+  assert.equal(m.pairs, 6);
+  assert.equal(m.sheets, 2);
+  assert.equal(m.yield, 21);
+  assert.equal(m.packs, 1);
+  assert.equal(m.meat.toFixed(2), "0.59");
+});
+test("Kaiser weights balance across sizes, mixed trials and odd counts", () => {
+  for (const size of [80, 90, 100, 120])
+    for (let count = 1; count <= 200; count++) {
+      const m = breakfast(defaults, { ...breakfastDefaults, size, count });
+      assert.equal(sum(m.grams), size * count);
+      assert.equal(m.pairs, Math.floor(count / 2));
+    }
+  const mixed = breakfast(defaults, {
+    ...breakfastDefaults,
+    mixed: true,
+    count: 4,
+  });
+  assert.equal(mixed.mass, 1200);
+  assert.equal(mixed.n, 12);
+});
