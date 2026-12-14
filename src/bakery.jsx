@@ -1,3 +1,5 @@
+import { market, marketDefaults } from "./market.mjs";
+import { Weekend, BreakfastPreview } from "./market.jsx";
 import { Breakfast } from "./breakfast.jsx";
 import { ROI } from "./roi.jsx";
 import { closeMarket } from "./roi.mjs";
@@ -5,7 +7,7 @@ import { Prep } from "./prep.jsx";
 import { Materials } from "./materials.jsx";
 import { Batch } from "./batch.jsx";
 import { Trials } from "./trials.jsx";
-import { weekly, refreshPrices, eightPacks } from "./plan.mjs";
+import { refreshPrices, eightPacks } from "./plan.mjs";
 import { Week } from "./week.jsx";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -19,7 +21,6 @@ import {
   Clock3,
   ChartNoAxesCombined,
   Scale,
-  ArrowRight,
   Printer,
   Minus,
   Plus,
@@ -189,13 +190,13 @@ const tabs = [
   ];
 const ovenNames = ["Full-size oven", "Toaster oven"];
 function Bakery() {
-  const [d, set] = useState(read),
+  const [d, set] = useState(() => marketDefaults(read())),
     [saved, save] = useState(true);
   const active = tabs.findIndex(
     (t) => t.toLowerCase() === new URLSearchParams(location.search).get("view"),
   );
   const page = active < 0 ? 0 : active;
-  const p = plan(d),
+  const p = page === 0 || page === 3 ? market(d) : plan(d),
     { loads, grams, seed } = p,
     last = loads.at(-1);
   useEffect(() => {
@@ -344,7 +345,7 @@ function Bakery() {
       <Printer size={16} /> Print
     </button>
   );
-  const weekend = weekly(d).find((b) => b.i === 2)?.loads || [];
+
   const clear = () => {
     if (
       confirm(
@@ -393,7 +394,7 @@ function Bakery() {
             <h1>
               {
                 [
-                  "Saturday bake sale",
+                  "Weekend bread sales",
                   "Friday bake plan",
                   "Honey butter sourdough",
                   "Batch economics",
@@ -423,13 +424,6 @@ function Bakery() {
         {page === 4 && <Trials {...{ d, p, set, row, money, stats }} />}
         {page === 0 && (
           <>
-            <a className="notice" href="?view=batch&phase=2">
-              Plan by oven load · Timing, rack space and ingredient costs →
-            </a>
-            <a className="notice" href="?view=week">
-              Plan weekly orders around work · {money(d.goal)} monthly sales
-              goal →
-            </a>
             {stats([
               ["Sales so far", money(p.sales)],
               ["If sold out", money(p.gross)],
@@ -450,9 +444,6 @@ function Bakery() {
                     Before selling · PA home bakery checklist →
                   </a>
                 </p>
-                <a href="?view=trials">
-                  Wednesday oven test · plan Friday loads →
-                </a>
                 <p>
                   Set prices before selling. Each price locks at the first sale.
                   One pack of {d.packSize} rolls counts as a sale unit.{" "}
@@ -491,7 +482,8 @@ function Bakery() {
                           {i === 2
                             ? d.packSize + " × " + g(d.roll)
                             : g(p.weights[i])}{" "}
-                          dough · {d.qty[i] - d.sold[i]} left
+                          dough · {d.qty[i] - d.sold[i]} left ·{" "}
+                          {money(d.qty[i] * d.price[i])} planned
                         </p>
                       </div>
                     </div>
@@ -512,49 +504,22 @@ function Bakery() {
                   </article>
                 ))}
                 <div className="foot">
-                  <span>Later menu</span> Burger buns · Thin, airy breakfast
-                  sandwich rounds
+                  <h3>Breakfast · future service</h3>
+                  <p>
+                    Sourdough Kaisers, sausage, egg and cheese. Separate
+                    projections pending business registration and food-service
+                    approvals.
+                  </p>
+                  <BreakfastPreview {...{ d, p, money }} />
+                  <a href="?view=breakfast">Explore breakfast pricing →</a>
                 </div>
+                <p>
+                  <a href="?view=batch&phase=2">Rack & tray scenarios →</a>
+                </p>
+                <a href="?view=week">Weekly orders · combined Friday bake →</a>
               </section>
               <aside>
-                <section className="dark">
-                  <small>Friday · combined pickups</small>
-                  <h2>{weekend.length} oven loads</h2>
-                  <p>
-                    {ovenNames[d.oven]} · {d.capacity[d.oven]} large or{" "}
-                    {d.smallCapacity[d.oven]} small per load
-                  </p>
-                  {weekend.map((l, j) => (
-                    <div className="line" key={j}>
-                      <span>
-                        {time(l.start - d.start * 60 + d.ovenAt * 60)}
-                      </span>
-                      <b>
-                        {l.count} ×{" "}
-                        {["large", "small", d.packSize + "-pack"][l.i]}
-                      </b>
-                    </div>
-                  ))}
-                  <a className="cta" href="?view=week">
-                    Open weekly plan <ArrowRight size={18} />
-                  </a>
-                </section>
-                <section>
-                  <h2>At sellout</h2>
-                  {[
-                    ["Ingredients", p.food],
-                    ["Packaging", p.bags],
-                    ["Electricity", p.power],
-                    ["Direct costs", p.direct],
-                  ].map(([k, x]) => (
-                    <div key={k} className="line">
-                      {k}
-                      <b>{money(x)}</b>
-                    </div>
-                  ))}
-                  <p>Excludes overhead, fees and taxes.</p>
-                  <a href="?view=costs">Edit cost estimates →</a>
-                </section>
+                <Weekend {...{ d, p, set, money, time }} />
               </aside>
             </div>
             <button className="light" onClick={clear}>
@@ -566,7 +531,8 @@ function Bakery() {
           <>
             {" "}
             <a className="notice" href="?view=week">
-              This same-day example can overlap work. Use Week for the
+              This alternate single-session schedule can overlap work. Store
+              splits Friday loaves and Saturday rolls. Use Week for the
               after-work cold proof plan →
             </a>
             {stats([
@@ -912,7 +878,8 @@ function Bakery() {
                   <h2>Price per sale unit</h2>
                   <p>
                     Includes ingredients, bag and power allocated by dough
-                    weight. Contribution is before labor and overhead.
+                    weight within each bake day. Contribution is before labor
+                    and overhead.
                   </p>
                   <div className="grid">
                     <b>Product</b>
@@ -946,8 +913,8 @@ function Bakery() {
                   {ovens}
                   <p>
                     Same menu and bake times. Enter average kW while baking and
-                    one preheat per oven. Replace estimates with measured use
-                    after the trial.
+                    one preheat per active day. Replace estimates with measured
+                    use after the trial.
                   </p>
                   {row("rate", "Electricity · $/kWh", null, 0, 10, 0.001)}
                   {p.ovens.map((o, i) => (

@@ -362,3 +362,40 @@ test("Kaiser weights balance across sizes, mixed trials and odd counts", () => {
   assert.equal(mixed.mass, 1200);
   assert.equal(mixed.n, 12);
 });
+
+import { market as storePlan, marketDefaults, fourLoads } from "./market.mjs";
+test("Store splits Friday loaves and Saturday rolls with two preheats", () => {
+  const d = marketDefaults({ ...defaults, qty: [12, 8, 8] });
+  const p = storePlan(d);
+  assert.deepEqual(d.qty, [12, 8, 4]);
+  assert.equal(p.total, 21600);
+  assert.equal(p.gross, 248);
+  assert.equal(p.contribution.toFixed(2), "201.64");
+  assert.deepEqual(
+    p.sessions.map((s) => s.loads.length),
+    [3, 1],
+  );
+  assert.deepEqual(
+    p.sessions.map((s) => s.ready),
+    [1315, 1912],
+  );
+  assert.equal(p.ovens[0].kwh.toFixed(2), "6.01");
+  assert.ok(
+    Math.abs(sum(p.unit.map((x, i) => x * d.qty[i])) - p.direct) < 1e-6,
+  );
+  const smaller = { ...d, capacity: [4, 1] };
+  assert.equal(storePlan({ ...smaller, qty: fourLoads(smaller) }).gross, 200);
+});
+test("Store preserves recorded sales and custom recipes and skips empty sessions", () => {
+  const d = { ...defaults, qty: [12, 8, 8], sold: [0, 0, 5] };
+  assert.equal(marketDefaults(d), d);
+  const custom = {
+    ...defaults,
+    qty: [0, 0, 1],
+    recipe: [500, 335, 100, 50, 40, 10],
+  };
+  const p = storePlan(marketDefaults(custom));
+  assert.equal(p.weights[0], 1035);
+  assert.equal(p.power, plan(custom).power);
+  assert.equal(storePlan({ ...custom, qty: [0, 0, 0] }).direct, 0);
+});
