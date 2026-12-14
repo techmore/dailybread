@@ -16,7 +16,8 @@ import {
   Scissors,
   Waves,
 } from 'lucide-react';
-import './styles.css';
+import css from './styles.css?inline';
+document.head.appendChild(document.createElement('style')).textContent = css;
 
 const flourCostPerG = 11.34 / (12 * 453.592);
 const saltCostPerG = 3.39 / (53 * 28.3495);
@@ -700,7 +701,7 @@ function persistScenario({ page, loaves, multiplier, school, sliced }) {
     return;
   }
   const params = new URLSearchParams();
-  params.set('page', page);
+  params.set('page', page); params.set('view','scale');
   params.set('loaves', String(loaves));
   params.set('scale', String(multiplier));
   params.set('school', school ? '1' : '0');
@@ -919,9 +920,9 @@ function Nav({ page, setPage }) {
   return (
     <header className="nav">
       <button className="brand" onClick={() => setPage('overview')}>
-        <ChefHat size={22} /> DailyBread Pilot
+        <ChefHat size={22} /> Scale
       </button>
-      <nav>
+      <nav><button onClick={() => window.location.search='?view=store'}>← Store</button>
         {[
           ['overview', 'Project'],
           ['model', 'Model'],

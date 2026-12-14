@@ -1,31 +1,9 @@
-# DailyBread Pilot
+# Daily Bread
 
-A single-page React app that presents an operating model for daily sourdough production. Its tabs are Project, Model, Automation, Cookies, Home Daily Bread, Phase 1, and Pan Bread, with cost and equipment tables and three.js scenes of the production flow.
+A Saturday market planner for a home bakery. Store records planned and sold quantities. Process works backward from Friday's first bake. Recipe uses equal-parts starter and raw portion weights. Costs includes an oven comparison and estimated active labor. Scale retains the original pilot models, independent of the store.
 
-**Live site:** https://techmore.github.io/dailybread/
+This is a single-browser sales tally. There is no payment processing, order sync or customer database. Print records before starting another week. Test the formula, oven capacity, energy use, proof times and packaging before selling.
 
-## Run locally
+Use Node 22 and run `npm ci`, `node --test src/plan.test.mjs`, then `npm run dev`. For production use `npm run build`. The GitHub Pages workflow publishes dist/ on pushes to main under /dailybread/.
 
-Requires Node.js (the deploy workflow uses Node 22).
-
-```sh
-npm install
-npm run dev      # development server
-npm run build    # production build in dist/
-npm run preview  # serve the build
-```
-
-Pushing to `main` runs `.github/workflows/pages.yml`, which builds the app and deploys `dist/` to GitHub Pages.
-
-## Layout
-
-| Path | What it is |
-|---|---|
-| `index.html` | Vite entry page |
-| `src/main.jsx` | The whole app: models, calculations, pages, and 3D scenes |
-| `src/styles.css` | Stylesheet |
-| `public/` | Static files copied into the build |
-| `vite.config.js` | Vite config, with the base path set to `/dailybread/` |
-| `package.json` | Scripts and dependencies (Vite, React, three, lucide-react) |
-
-Part of [Techmore](https://techmore.github.io/pages/repos/).
+The default and legacy overview links open Store. Use ?view=process for production, ?view=scale for the old project, or ?view=scale&page=model for its calculator.
