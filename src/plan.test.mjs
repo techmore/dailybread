@@ -47,3 +47,78 @@ test("Costco cart and finishes", () => {
   assert.equal(p.loads[0].brush, 12);
   assert.equal(p.loads[0].oil, 18);
 });
+import { targets, weekly, salesModel } from "./plan.mjs";
+import {
+  meter,
+  parseCSV,
+  conflict,
+  cycle,
+  household,
+  schedule,
+} from "./trials.mjs";
+test("gross sales, capacity and time", () => {
+  assert.equal(salesModel(defaults).monthly, 576);
+  assert.deepEqual(
+    targets(defaults).map((t) => t.n),
+    [34, 17, 12],
+  );
+  const t = targets(defaults)[1];
+  assert.equal(t.monthly, 2040);
+  assert.deepEqual(t.issues, []);
+  assert.equal(t.batch.seed, 170);
+  assert.equal(t.batch.grams[2], 1700);
+  assert.equal(cycle(24, 6, 45, 10).elapsed, 210);
+  assert.equal(cycle(24, 8, 45, 10).elapsed, 155);
+  assert.ok(conflict(360, 380, defaults));
+  assert.ok(!conflict(960, 1000, defaults));
+  assert.equal(household(defaults, plan(defaults), 0).slices, 23);
+});
+test("Friday shares one session with Saturday. Next seed is retained", () => {
+  const d = {
+    ...defaults,
+    orders: [
+      [1, 0, 0],
+      [2, 1, 0],
+      [1, 0, 0],
+    ],
+  };
+  const batches = weekly(d);
+  assert.equal(batches.length, 3);
+  assert.deepEqual(batches[2].q, [7, 4, 3]);
+  for (const [i, b] of batches.entries())
+    assert.ok(b.seed * 11 - b.grams[2] >= batches[(i + 1) % 3].seed);
+  assert.ok(
+    schedule({ ...d, windows: [17, 17, 17, 9] }, batches[2], 2).flags.some(
+      (f) => f.includes("too early"),
+    ),
+  );
+});
+test("Vue power integration", () => {
+  const v = parseCSV(
+    'Time,"Oven, kitchen"\n2026-12-14 16:00,3\n2026-12-14 16:01,2\n2026-12-14 16:02,1',
+  );
+  assert.deepEqual(meter(v, 1, 0, 1, 2), {
+    heat: 0.05,
+    energy: 0.05,
+    minutes: 2,
+  });
+  assert.throws(() => meter(v, -1, 0, 1, 2));
+  v.rows[2][0] = "2026-12-14 16:04";
+  assert.throws(() => meter(v, 1, 0, 1, 2));
+});
+import { kit } from "./plan.mjs";
+test("proofing kit sized for peak, not weekly total", () => {
+  assert.deepEqual(kit(weekly(defaults)), {
+    tubs: 2,
+    starter: 1,
+    large: 6,
+    small: 4,
+    sheets: 1,
+    racks: 4,
+  });
+  const t = targets(defaults)[1];
+  assert.equal(
+    kit(weekly({ ...defaults, qty: t.qty, orders: t.orders })).large,
+    17,
+  );
+});

@@ -7,3 +7,9 @@ This is a single-browser sales tally. There is no payment processing, order sync
 Use Node 22 and run `npm ci`, `node --test src/plan.test.mjs`, then `npm run dev`. For production use `npm run build`. The GitHub Pages workflow publishes dist/ on pushes to main under /dailybread/.
 
 The default and legacy overview links open Store. Use ?view=process for production, ?view=scale for the old project, or ?view=scale&page=model for its calculator.
+
+## Week and Trials
+
+Use ?view=week to model Monday and Wednesday pickups and a combined Friday/Saturday bake. Monday, Wednesday and Friday input fields represent additional orders. Saturday comes from Store. Week uses a refrigerated proof, while Process is a separate same-day example. Validate dough timing, equipment and capacity in your own kitchen. Weekly gross sales are projected from prices, sell-through and selling weeks. No labor or expenses are deducted.
+
+Use ?view=trials to record a single home oven test manually or select an unzipped Emporia 1MIN CSV with timestamps in the first column and an oven-only kW channel. Select the first preheat minute, first baking minute and final included minute. The browser sums minute averages divided by 60. Files never leave the browser. Applied trial rates are snapshots. Solar estimates are separate from gross sales.

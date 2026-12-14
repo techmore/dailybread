@@ -1,4 +1,7 @@
+import { trialDefaults, weekDefaults, schedule } from "./trials.mjs";
 export const defaults = {
+  ...trialDefaults,
+  ...weekDefaults,
   qty: [6, 4, 3],
   sold: [0, 0, 0],
   price: [15, 9, 6],
@@ -90,7 +93,10 @@ export function plan(d) {
       Math.ceil(q / (i === 2 ? d.packs : d.capacity)[j]),
     );
     const minutes = sum(runs.map((n, i) => n * d.minutes[i]));
-    const kwh = total ? d.heat[j] + (kw * minutes) / 60 : 0;
+    const kwh = total
+      ? d.heat[j] +
+        (kw * minutes + d.gapKW[j] * d.gap * Math.max(0, sum(runs) - 1)) / 60
+      : 0;
     return {
       runs: sum(runs),
       minutes: minutes + Math.max(0, sum(runs) - 1) * d.gap,
@@ -133,5 +139,86 @@ export function plan(d) {
     seed,
     hydration: (100 * (w + s / 2)) / (f + s / 2),
     salt: (100 * t) / (f + s / 2),
+  };
+}
+export function weekly(d) {
+  const qty = [...d.orders, d.qty];
+  const batches = [qty[0], qty[1], qty[2].map((n, i) => n + qty[3][i])]
+    .map((q, i) => {
+      const p = plan({ ...d, qty: q, sold: [0, 0, 0] });
+      return sum(q) ? { ...p, i, q } : null;
+    })
+    .filter(Boolean);
+  // Find the smallest whole-gram builds covering the next feed in a repeating week.
+  for (let pass = 0; pass < 20; pass++) {
+    let changed = false;
+    batches.forEach((b, i) => {
+      const next = batches[(i + 1) % batches.length].seed;
+      const seed = Math.ceil((b.grams[2] + Math.max(d.reserve, next)) / 11);
+      if (seed > b.seed) {
+        b.seed = seed;
+        changed = true;
+      }
+    });
+    if (!changed) break;
+  }
+  return batches;
+}
+export function salesModel(d, batches = weekly(d)) {
+  const total = (k) => sum(batches.map((b) => b[k]));
+  const units = sum(batches.map((b) => sum(b.q)));
+  const runs = sum(batches.map((b) => b.loads.length));
+  const hours =
+    batches.length * d.labor +
+    sum([...d.orders, d.qty].map((q) => (sum(q) ? d.pickupMinutes / 60 : 0))) +
+    (sum(batches.map((b) => Math.max(0, b.loads.length - 1))) * d.extraMin) /
+      60;
+  const revenue = (total("gross") * d.sell) / 100;
+  const factor = d.sessions / 12;
+  return { units, runs, hours, revenue, monthly: revenue * factor };
+}
+export function targets(d) {
+  return [1, 2, 3].map((count) => {
+    const n = Math.max(
+      1,
+      Math.ceil(
+        (d.goal * 12) / ((count * d.price[0] * d.sessions * d.sell) / 100),
+      ),
+    );
+    if (n <= 200) {
+      const day = [n, 0, 0],
+        empty = [0, 0, 0];
+      const x = {
+        ...d,
+        qty: day,
+        orders: [count >= 2 ? day : empty, count >= 3 ? day : empty, empty],
+      };
+      const batches = weekly(x),
+        v = salesModel(x, batches);
+      if (v.monthly >= d.goal)
+        return {
+          ...v,
+          n,
+          count,
+          batch: batches.at(-1),
+          issues: batches.flatMap((b) => schedule(x, b, b.i).flags),
+          orders: x.orders,
+          qty: x.qty,
+        };
+    }
+    return { count };
+  });
+}
+export function kit(batches) {
+  const peak = (fn) => Math.max(0, ...batches.map(fn));
+  return {
+    tubs: peak((b) => Math.ceil(b.total / 6000)),
+    starter: peak((b) => Math.ceil((b.seed * 11) / 2000)),
+    large: peak((b) => b.q[0]),
+    small: peak((b) => b.q[1]),
+    sheets: peak((b) => Math.ceil(b.q[2] / 3)),
+    racks: peak(
+      (b) => Math.ceil((b.q[0] + b.q[1]) / 4) + Math.ceil(b.q[2] / 3),
+    ),
   };
 }

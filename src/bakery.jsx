@@ -1,6 +1,11 @@
+import { Trials } from "./trials.jsx";
+import { weekly } from "./plan.mjs";
+import { Week } from "./week.jsx";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  CalendarDays,
+  ClipboardList,
   Wheat,
   Store,
   Clock3,
@@ -134,8 +139,16 @@ function Num({ value, on, min = 0, max = 9999, step = 0.01, label, locked }) {
     />
   );
 }
-const tabs = ["Store", "Process", "Recipe", "Costs", "Scale"],
-  icons = [Store, Clock3, BookOpen, Scale, ChartNoAxesCombined];
+const tabs = ["Store", "Process", "Recipe", "Costs", "Trials", "Week", "Scale"],
+  icons = [
+    Store,
+    Clock3,
+    BookOpen,
+    Scale,
+    ClipboardList,
+    CalendarDays,
+    ChartNoAxesCombined,
+  ];
 const ovenNames = ["Full-size oven", "Toaster oven"];
 function Bakery() {
   const [d, set] = useState(read),
@@ -159,6 +172,8 @@ function Bakery() {
     set({
       ...d,
       [k]: val,
+      calibration:
+        ["heat", "power"].includes(k) && i === 0 ? "" : d.calibration,
       checks: [
         "notes",
         "checks",
@@ -172,6 +187,28 @@ function Bakery() {
         "rate",
         "labor",
         "wage",
+        "goal",
+        "hourLimit",
+        "sessions",
+        "sell",
+        "extraMin",
+        "pickupMinutes",
+        "coolHours",
+        "maxCold",
+        "preheatMin",
+        "gapKW",
+        "days",
+        "loss",
+        "slice",
+        "portions",
+        "solar",
+        "solarCost",
+        "nextGood",
+        "nextKWh",
+        "nextCapacity",
+        "upgrade",
+        "minutesSaved",
+        "sessions",
         "power",
         "heat",
       ].includes(k)
@@ -269,13 +306,14 @@ function Bakery() {
       <Printer size={16} /> Print
     </button>
   );
+  const weekend = weekly(d).find((b) => b.i === 2)?.loads || [];
   const clear = () => {
     if (
       confirm(
         "Start a new Saturday with the same quantities and prices? This clears sales, checks and oven notes.",
       )
     )
-      set({ ...d, sold: [0, 0, 0], checks: {}, notes: "" });
+      set({ ...d, sold: [0, 0, 0], checks: {}, weekSteps: {}, notes: "" });
   };
   return (
     <>
@@ -312,6 +350,8 @@ function Bakery() {
                   "Friday bake plan",
                   "Honey butter sourdough",
                   "Batch economics",
+                  "Oven trials",
+                  "Weekly orders",
                 ][page]
               }
             </h1>
@@ -324,8 +364,14 @@ function Bakery() {
             view first.
           </p>
         )}
+        {page === 5 && <Week {...{ d, set, money, stats, row }} />}
+        {page === 4 && <Trials {...{ d, p, set, row, money, stats }} />}
         {page === 0 && (
           <>
+            <a className="notice" href="?view=week">
+              Plan weekly orders around work · {money(d.goal)} monthly sales
+              goal →
+            </a>
             {stats([
               ["Sales so far", money(p.sales)],
               ["If sold out", money(p.gross)],
@@ -374,21 +420,23 @@ function Bakery() {
               </section>
               <aside>
                 <section className="dark">
-                  <small>Friday production</small>
-                  <h2>{loads.length} oven loads</h2>
+                  <small>Friday · combined pickups</small>
+                  <h2>{weekend.length} oven loads</h2>
                   <p>
                     {ovenNames[d.oven]} · {d.capacity[d.oven]} loaves per load
                   </p>
-                  {loads.map((l, j) => (
+                  {weekend.map((l, j) => (
                     <div className="line" key={j}>
-                      <span>{time(l.start)}</span>
+                      <span>
+                        {time(l.start - d.start * 60 + d.ovenAt * 60)}
+                      </span>
                       <b>
                         {l.count} × {["large", "small", "4-pack"][l.i]}
                       </b>
                     </div>
                   ))}
-                  <a className="cta" href="?view=process">
-                    Open bake plan <ArrowRight size={18} />
+                  <a className="cta" href="?view=week">
+                    Open weekly plan <ArrowRight size={18} />
                   </a>
                 </section>
                 <section>
@@ -397,8 +445,7 @@ function Bakery() {
                     ["Ingredients", p.food],
                     ["Packaging", p.bags],
                     ["Electricity", p.power],
-                    ["Before labor", p.gross - p.direct],
-                    ["After labor", p.gross - p.direct - p.labor],
+                    ["Direct costs", p.direct],
                   ].map(([k, x]) => (
                     <div key={k} className="line">
                       {k}
@@ -417,6 +464,11 @@ function Bakery() {
         )}
         {page === 1 && (
           <>
+            {" "}
+            <a className="notice" href="?view=week">
+              This same-day example can overlap work. Use Week for the
+              after-work cold proof plan →
+            </a>
             {stats([
               ["Total dough", g(p.total)],
               ["Ripe starter", g(grams[2])],
@@ -612,6 +664,9 @@ function Bakery() {
                 </section>
                 <section>
                   <h2>Oven trial notes</h2>
+                  <p>
+                    <a href="?view=trials">Log a bake and Vue readings →</a>
+                  </p>
                   <textarea
                     aria-label="Oven notes"
                     value={d.notes}
@@ -712,6 +767,11 @@ function Bakery() {
                 <section>
                   <h2>Cooled weights</h2>
                   <p>
+                    <a href="?view=week#sizes">
+                      Estimate sandwiches and leftovers →
+                    </a>
+                  </p>
+                  <p>
                     Enter actual grams per sale unit, including all four rolls
                     without the bag. Zero means unmeasured.
                   </p>
@@ -736,8 +796,8 @@ function Bakery() {
             {stats([
               ["Sellout sales", money(p.gross)],
               ["Direct costs", money(p.direct)],
-              ["Active labor", money(p.labor)],
-              ["After labor", money(p.gross - p.direct - p.labor)],
+              ["Electricity", money(p.power)],
+              ["Sales so far", money(p.sales)],
             ])}
             <div className="layout">
               <div>
@@ -762,13 +822,17 @@ function Bakery() {
                     ))}
                   </div>
                   <p>
-                    At current sales, {money(p.sales - p.direct - p.labor)}{" "}
-                    remains after the whole bake and labor. Figures exclude
-                    rent, fees, taxes, waste and equipment.
+                    Current gross sales are {money(p.sales)}. Costs are shown
+                    separately. Figures exclude rent, fees, taxes, waste and
+                    equipment.
                   </p>
                 </section>
                 <section>
                   <h2>Compare ovens</h2>
+                  <p>
+                    <a href="?view=trials">Calibrate with Emporia Vue →</a>{" "}
+                    {d.calibration}
+                  </p>
                   {ovens}
                   <p>
                     Same menu and bake times. Enter average kW while baking and
@@ -787,12 +851,14 @@ function Bakery() {
                       </p>
                       {row("power", "Average kW", i)}
                       {row("heat", "Preheat kWh", i)}
+                      {row("gapKW", "Average kW during gaps", i)}
                       {row("capacity", "Loaves per load", i, 1, 40, 1)}
                       {row("packs", "Four-packs per load", i, 1, 40, 1)}
                     </div>
                   ))}
                   <p>
-                    Time excludes preheat. Electricity during gaps is excluded.
+                    Time excludes preheat. Gap power defaults to zero until
+                    measured.
                   </p>
                 </section>
               </div>
@@ -846,7 +912,6 @@ function Bakery() {
                 <section>
                   <h2>Active work</h2>
                   {row("labor", "Hours per market")}
-                  {row("wage", "Hourly rate · $")}
                 </section>
               </aside>
             </div>
