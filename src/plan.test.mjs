@@ -143,3 +143,37 @@ test("batch timing, starter, rack overlap and tub sizing", () => {
   assert.equal(batch(defaults, [0, 0, 0]), null);
   assert.equal(batch(defaults, null, 2, true).total, 9708);
 });
+import { simulate, phaseDefaults, market } from "./phase2.mjs";
+test("phase 2 Saturday rolls, seating and cost", () => {
+  const m = simulate(defaults, market, phaseDefaults);
+  assert.deepEqual(m.runs, [2, 2, 2]);
+  assert.equal(m.p.total, 22816);
+  assert.equal(m.p.gross, 348);
+  assert.equal(m.baking, 204);
+  assert.equal(m.ready, 1440 + 8 * 60 + 24);
+  assert.deepEqual(m.peak, { proof: 5, cooling: 6, both: 6, carriers: 6 });
+  assert.deepEqual(m.qty, [1, 6, 6, 4, 12, 8, 4, 2]);
+  assert.equal(sum(m.costs).toFixed(2), "891.58");
+  assert.equal(
+    sum(simulate(defaults, market, { ...phaseDefaults, owned: m.qty }).costs),
+    0,
+  );
+  assert.deepEqual(
+    simulate(defaults, market, { ...phaseDefaults, small: 4 }).runs,
+    [2, 1, 2],
+  );
+  assert.ok(simulate(defaults, [0, 0, 0], phaseDefaults).qty.every((v) => !v));
+});
+test("Friday-only peak allows reuse, tall spacing needs two carts", () => {
+  const m = simulate(defaults, market, {
+    ...phaseDefaults,
+    split: false,
+    stride: 3,
+  });
+  assert.equal(m.peak.both, 10);
+  assert.equal(m.peak.proof, 9);
+  assert.equal(m.qty[0], 2);
+  assert.equal(m.ready, 1360);
+  assert.equal(m.days[0].last, 1244);
+  assert.equal(m.timeline.at(-1).cooling, 0);
+});

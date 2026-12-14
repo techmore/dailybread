@@ -1,3 +1,4 @@
+import { Phase2 } from "./phase2.jsx";
 import React, { useState } from "react";
 import { batch } from "./batch.mjs";
 import { stamp } from "./trials.mjs";
@@ -51,8 +52,27 @@ export function Batch({ d, set, stats, money, Num }) {
       />
     </label>
   );
+  const phase = new URLSearchParams(location.search).get("phase") === "2";
+  const nav = (
+    <div className="phasebar">
+      <a aria-current={!phase ? "page" : undefined} href="?view=batch">
+        Batch iterator
+      </a>
+      <a aria-current={phase ? "page" : undefined} href="?view=batch&phase=2">
+        Phase 2 · Rack & home oven
+      </a>
+    </div>
+  );
+  if (phase)
+    return (
+      <>
+        {nav}
+        <Phase2 {...{ d, set, Num, money, stats }} />
+      </>
+    );
   return (
     <div className="batches">
+      {nav}
       <section className="mixbar">
         <div className="switch">
           {[

@@ -15,3 +15,7 @@ Use ?view=week to model Monday and Wednesday pickups and a combined Friday/Satur
 Use ?view=trials to record a single home oven test manually or select an unzipped Emporia 1MIN CSV with timestamps in the first column and an oven-only kW channel. Select the first preheat minute, first baking minute and final included minute. The browser sums minute averages divided by 60. Files never leave the browser. Applied trial rates are snapshots. Solar estimates are separate from gross sales.
 
 Use ?view=batch to try quantities without editing orders or step through the actual weekly bake days. Trial starter builds assume a repeating batch. The calculator shows active bake minutes, preheat, gaps, overlapping cooling, and conservative full-session equipment counts. Peak rack use assumes cooled loaves can move off the racks as soon as their estimated cooling time has elapsed.
+
+## Phase 2
+
+Open ?view=batch&phase=2 for the separate home-oven and VEVOR rack scenario. It starts with 12 large loaves, 8 small and 16 four-packs. Copy weekend or trial quantities explicitly. This view keeps its own per-shelf capacities and inventory, leaving Store and Week unchanged. It assumes shaped, oven-ready dough, a movable division between proofing and cooling, and prompt removal of cool bread. It does not replace cold storage. Verify pan fit and cooling times before purchasing.

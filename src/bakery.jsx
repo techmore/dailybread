@@ -382,6 +382,9 @@ function Bakery() {
         {page === 4 && <Trials {...{ d, p, set, row, money, stats }} />}
         {page === 0 && (
           <>
+            <a className="notice" href="?view=batch&phase=2">
+              Phase 2 · Size the rack and compare Friday vs. Saturday rolls →
+            </a>
             <a className="notice" href="?view=week">
               Plan weekly orders around work · {money(d.goal)} monthly sales
               goal →
