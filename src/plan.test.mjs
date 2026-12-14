@@ -4,7 +4,7 @@ import { defaults, plan, sum } from "./plan.mjs";
 test("Saturday menu and staggered oven schedule", () => {
   const p = plan(defaults);
   assert.deepEqual(p.weights, [1048, 600, 600]);
-  assert.equal(p.gross, 292);
+  assert.equal(p.gross, 248);
   assert.equal(p.salt, 2);
   assert.equal(p.seed, 175);
   assert.deepEqual(
@@ -57,16 +57,16 @@ import {
   schedule,
 } from "./trials.mjs";
 test("gross sales, capacity and time", () => {
-  assert.equal(salesModel(defaults).monthly, 1168);
+  assert.equal(salesModel(defaults).monthly, 992);
   assert.deepEqual(
     targets(defaults).map((t) => t.n),
-    [34, 17, 12],
+    [42, 21, 14],
   );
   const t = targets(defaults)[1];
-  assert.equal(t.monthly, 2040);
-  assert.deepEqual(t.issues, []);
-  assert.equal(t.batch.seed, 170);
-  assert.equal(t.batch.grams[2], 1700);
+  assert.equal(t.monthly, 2016);
+  assert.ok(t.issues.some((s) => s.includes("cold-proof")));
+  assert.equal(t.batch.seed, 210);
+  assert.equal(t.batch.grams[2], 2100);
   assert.equal(cycle(24, 6, 45, 10).elapsed, 210);
   assert.equal(cycle(24, 8, 45, 10).elapsed, 155);
   assert.ok(conflict(360, 380, defaults));
@@ -119,7 +119,7 @@ test("proofing kit sized for peak, not weekly total", () => {
   const t = targets(defaults)[1];
   assert.equal(
     kit(weekly({ ...defaults, qty: t.qty, orders: t.orders })).large,
-    17,
+    21,
   );
 });
 import { batch } from "./batch.mjs";
@@ -148,7 +148,7 @@ test("phase 2 Saturday rolls, seating and cost", () => {
   const m = simulate(defaults, market, phaseDefaults);
   assert.deepEqual(m.runs, [2, 1, 1]);
   assert.equal(m.p.total, 19776);
-  assert.equal(m.p.gross, 292);
+  assert.equal(m.p.gross, 248);
   assert.equal(m.baking, 147);
   assert.equal(m.ready, 1440 + 7 * 60 + 52);
   assert.deepEqual(m.peak, { proof: 5, cooling: 5, both: 6, carriers: 6 });
@@ -183,7 +183,7 @@ test("loads and retail units are independent", () => {
   assert.deepEqual(loadQty(phaseDefaults), [12, 8, 4]);
   assert.deepEqual(loadQty({ ...phaseDefaults, small: 3 }), [12, 6, 4]);
   const half = simulate(defaults, [12, 8, 2], phaseDefaults);
-  assert.equal(half.p.gross, 272);
+  assert.equal(half.p.gross, 228);
   assert.equal(half.runs[2], 1);
   assert.equal(half.p.weights[2], 600);
   const old = plan({
@@ -219,4 +219,30 @@ test("unit prices, fractional usage, inventory and whole-pack rounding", () => {
       Math.abs(sum(z.rows.map((a) => a.cost)) + z.waterCost - z.food) < 1e-7,
     );
   }
+});
+
+import { refreshPrices } from "./plan.mjs";
+test("price update preserves sold units, custom prices and legacy roll packs", () => {
+  const old = { ...defaults, menuRevision: 1, price: [15, 9, 6], packSize: 4 };
+  assert.deepEqual(refreshPrices(old).price, [12, 8, 6]);
+  const active = refreshPrices({
+    ...old,
+    price: [15, 8.5, 6],
+    sold: [1, 0, 0],
+  });
+  assert.equal(plan(active).sales, 15);
+  assert.deepEqual(
+    refreshPrices({ ...active, sold: [0, 0, 0] }).price,
+    [12, 8.5, 6],
+  );
+  assert.deepEqual(
+    refreshPrices({ ...defaults, price: [15, 9, 10] }).price,
+    [15, 9, 10],
+  );
+});
+import { sizeTrial } from "./phase2.mjs";
+test("larger portions scale costs without changing menu", () => {
+  const t = sizeTrial(defaults, market, phaseDefaults, 1200);
+  assert.ok(t.unit > 2.4 && t.unit < 2.6);
+  assert.equal(defaults.recipe[0], 500);
 });

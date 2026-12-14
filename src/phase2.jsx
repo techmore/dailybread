@@ -1,6 +1,12 @@
 import { Materials } from "./materials.jsx";
 import React from "react";
-import { simulate, phaseDefaults, gearList, loadQty } from "./phase2.mjs";
+import {
+  simulate,
+  phaseDefaults,
+  gearList,
+  loadQty,
+  sizeTrial,
+} from "./phase2.mjs";
 import { sum } from "./plan.mjs";
 import { stamp } from "./trials.mjs";
 const clock = (t) => stamp(t + 4 * 1440);
@@ -46,7 +52,7 @@ export function Phase2({ d, set, Num, money, stats }) {
       }
     />
   );
-  const testPrices = c.testPrices ?? [14, 8, 10];
+  const testPrices = c.testPrices ?? [12, 7, 10];
   const testGross = sum(q.map((v, i) => v * testPrices[i]));
   const m = simulate(d, q, c),
     alt = simulate(d, q, { ...c, split: !c.split });
@@ -364,6 +370,34 @@ export function Phase2({ d, set, Num, money, stats }) {
             <div className="line">
               Change per bake<b>{money(testGross - p.gross)}</b>
             </div>
+            <h3>Family loaf size trial</h3>
+            <p>
+              Only the large dough portion changes. Same formula, oven times and
+              pan count. Power is allocated by dough weight. Includes finishing,
+              bag and serving butter.
+            </p>
+            {[p.weights[0], 1200, 1250]
+              .filter((w, i, a) => a.indexOf(w) === i)
+              .map((w) => {
+                const t = sizeTrial(d, q, c, w);
+                return (
+                  <div className="line" key={w}>
+                    <span>
+                      {grams(w)} dough · {grams(w * (1 - d.loss / 100))}{" "}
+                      estimated cooled
+                      <br />
+                      {money(t.unit)} direct cost per large
+                    </span>
+                    <b>{money(testPrices[0] - t.unit)} left per loaf</b>
+                  </div>
+                );
+              })}
+            <p>
+              At two loaves per shelf instead of three, {q[0]} large loaves need{" "}
+              {Math.ceil(q[0] / (2 * c.shelves))} loads on {c.shelves} shelves.
+              Check pan clearance, center doneness and cooled bag fit before
+              scaling.
+            </p>
             <p>
               Check a local loaf alongside yours for cooled weight, sandwich
               slices and next-day texture.{" "}

@@ -166,3 +166,24 @@ export function loadQty(c) {
     ? [c.large, c.small, c.packs].map((n, i) => c.counts[i] * n * c.shelves)
     : c.qty;
 }
+
+export function sizeTrial(d, q, c, weight) {
+  const ratio = weight / sum(d.recipe);
+  const trial = simulate(
+    {
+      ...d,
+      recipe: d.recipe.map((x) => x * ratio),
+      brushG: d.brushG * ratio,
+      oilML: d.oilML * ratio,
+    },
+    q,
+    c,
+  );
+  const { p } = trial;
+  return {
+    unit:
+      p.unit[0] +
+      (p.total ? ((trial.kwh * d.rate - p.power) * weight) / p.total : 0),
+    direct: trial.direct,
+  };
+}

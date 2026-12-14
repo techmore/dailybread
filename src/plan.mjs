@@ -5,7 +5,8 @@ export const defaults = {
   ...weekDefaults,
   qty: [12, 8, 4],
   sold: [0, 0, 0],
-  price: [15, 9, 10],
+  price: [12, 8, 10],
+  menuRevision: 2,
   small: 600,
   roll: 75,
   packSize: 8,
@@ -229,6 +230,22 @@ export function kit(batches) {
       (b) =>
         Math.ceil((b.q[0] + b.q[1]) / 4) +
         Math.ceil((b.q[2] * b.packSize) / 12),
+    ),
+  };
+}
+
+// Migrate only the previous defaults. Prices already used in sales stay locked until reset.
+export function refreshPrices(state) {
+  if (state.menuRevision >= 2) return state;
+  const old = [15, 9];
+  const locked = old.some(
+    (price, i) => state.price[i] === price && state.sold[i] > 0,
+  );
+  return {
+    ...state,
+    menuRevision: locked ? 1 : 2,
+    price: state.price.map((price, i) =>
+      price === old[i] && !state.sold[i] ? defaults.price[i] : price,
     ),
   };
 }

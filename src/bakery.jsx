@@ -1,7 +1,7 @@
 import { Materials } from "./materials.jsx";
 import { Batch } from "./batch.jsx";
 import { Trials } from "./trials.jsx";
-import { weekly } from "./plan.mjs";
+import { weekly, refreshPrices } from "./plan.mjs";
 import { Week } from "./week.jsx";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -41,13 +41,14 @@ function read() {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (!saved) return defaults;
-    return {
+    return refreshPrices({
       ...defaults,
       ...saved,
+      menuRevision: saved.menuRevision ?? 1,
       packSize: saved.packSize ?? 4,
       smallCapacity:
         saved.smallCapacity ?? saved.capacity ?? defaults.smallCapacity,
-    };
+    });
   } catch {
     return defaults;
   }
@@ -331,10 +332,18 @@ function Bakery() {
   const clear = () => {
     if (
       confirm(
-        "Start a new Saturday with the same quantities and prices? This clears sales, checks and oven notes.",
+        "Start a new Saturday? This clears sales, checks and oven notes. Previously locked default loaf prices will update to the new menu.",
       )
     )
-      set({ ...d, sold: [0, 0, 0], checks: {}, weekSteps: {}, notes: "" });
+      set(
+        refreshPrices({
+          ...d,
+          sold: [0, 0, 0],
+          checks: {},
+          weekSteps: {},
+          notes: "",
+        }),
+      );
   };
   return (
     <>
