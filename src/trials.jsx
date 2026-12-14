@@ -1,3 +1,4 @@
+import { Fit } from "./fit.jsx";
 import React, { useState } from "react";
 import { cycle, parseCSV, meter, summary } from "./trials.mjs";
 const phases = ["Sheet tray", "Stone", "Repeatability", "Solar"];
@@ -159,6 +160,7 @@ export function Trials({ d, p, set, row, money, stats }) {
       </section>
       <div className="layout">
         <div>
+          <Fit d={d} set={set} />
           {d.phase !== 3 && (
             <section>
               <h2>Log one large-loaf load</h2>

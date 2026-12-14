@@ -1,7 +1,7 @@
 import { Materials } from "./materials.jsx";
 import { Batch } from "./batch.jsx";
 import { Trials } from "./trials.jsx";
-import { weekly, refreshPrices } from "./plan.mjs";
+import { weekly, refreshPrices, eightPacks } from "./plan.mjs";
 import { Week } from "./week.jsx";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -41,14 +41,16 @@ function read() {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (!saved) return defaults;
-    return refreshPrices({
-      ...defaults,
-      ...saved,
-      menuRevision: saved.menuRevision ?? 1,
-      packSize: saved.packSize ?? 4,
-      smallCapacity:
-        saved.smallCapacity ?? saved.capacity ?? defaults.smallCapacity,
-    });
+    return eightPacks(
+      refreshPrices({
+        ...defaults,
+        ...saved,
+        menuRevision: saved.menuRevision ?? 1,
+        packSize: saved.packSize ?? 4,
+        smallCapacity:
+          saved.smallCapacity ?? saved.capacity ?? defaults.smallCapacity,
+      }),
+    );
   } catch {
     return defaults;
   }
@@ -336,13 +338,15 @@ function Bakery() {
       )
     )
       set(
-        refreshPrices({
-          ...d,
-          sold: [0, 0, 0],
-          checks: {},
-          weekSteps: {},
-          notes: "",
-        }),
+        eightPacks(
+          refreshPrices({
+            ...d,
+            sold: [0, 0, 0],
+            checks: {},
+            weekSteps: {},
+            notes: "",
+          }),
+        ),
       );
   };
   return (
@@ -416,6 +420,9 @@ function Bakery() {
             <div className="layout">
               <section>
                 <h2>Market menu</h2>
+                <a href="?view=trials">
+                  Wednesday oven test · plan Friday loads →
+                </a>
                 <p>
                   Set prices before selling. Each price locks at the first sale.
                   One pack of {d.packSize} rolls counts as a sale unit.{" "}
@@ -424,35 +431,20 @@ function Bakery() {
                 {d.packSize === 4 && (
                   <div className="warn">
                     <p>
-                      Saved four-pack plan retained. The new load calculator
-                      previews eight-packs separately.
+                      {d.sold[2]
+                        ? "Recorded four-pack sales stay locked until the next market."
+                        : "An odd number of four-packs leaves a half pack. Confirm rounding before switching."}
                     </p>
                     <button
                       className="light"
-                      disabled={d.sold.some(Boolean)}
+                      disabled={!!d.sold[2]}
                       onClick={() => {
                         if (
                           confirm(
-                            "Switch to 75 g rolls at $10 per eight-pack? Existing roll orders will round up to whole eight-packs. Saturday will use 4 packs (32 rolls). Your loaf quantities stay the same.",
+                            "Use $10 eight-packs of 75 g buns? Round each partial pack up to a full eight-pack, including trial and weekly quantities.",
                           )
                         )
-                          set({
-                            ...d,
-                            packSize: 8,
-                            roll: 75,
-                            price: [...d.price.slice(0, 2), 10],
-                            qty: [...d.qty.slice(0, 2), 4],
-                            packs: [4, 1],
-                            orders: d.orders.map((q) => [
-                              q[0],
-                              q[1],
-                              Math.ceil(q[2] / 2),
-                            ]),
-                            checks: {},
-                            weekSteps: {},
-                            batchQty: undefined,
-                            cooled: [...d.cooled.slice(0, 2), 0],
-                          });
+                          set(eightPacks(d, true));
                       }}
                     >
                       Switch to eight-packs before selling

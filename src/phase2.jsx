@@ -28,6 +28,7 @@ export function Phase2({ d, set, Num, money, stats }) {
   const useQty = (qty) => change({ qty, byLoad: false });
   const preset = () =>
     change({
+      trays: null,
       shelves: 2,
       large: 3,
       small: 4,
@@ -176,7 +177,10 @@ export function Phase2({ d, set, Num, money, stats }) {
         </div>
         <p>
           {q[2]} eight-packs = {q[2] * d.packSize} rolls at {d.roll} g. One 13 ×
-          18 in sheet per oven shelf. Loaf pans sit directly on the oven racks.
+          18 in sheet per oven shelf.{" "}
+          {c.trays
+            ? "Large loaves use metal sheets. Small pans sit on the racks."
+            : "Loaf pans sit directly on the oven racks."}{" "}
           The full-size carriers stay on the cart.
         </p>
       </section>
@@ -190,6 +194,20 @@ export function Phase2({ d, set, Num, money, stats }) {
         <div>
           <section>
             <h2>Will it fit?</h2>
+            <a href="?view=trials">Wednesday tray test →</a>
+            {c.trays && (
+              <p>
+                Large tray layout · {c.trays.join(" + ")} at {c.trayWeight} g.
+                {c.trayWeight !== p.weights[0] &&
+                  " Weight changed. Retest spacing."}{" "}
+                <button
+                  className="light"
+                  onClick={() => change({ trays: null, byLoad: false, qty: q })}
+                >
+                  Return to loaf pans
+                </button>
+              </p>
+            )}
             <p>
               {c.shelves} shelves × {c.packs * d.packSize} rolls per sheet ={" "}
               {m.cap[2] * d.packSize} rolls per full load. Four small pans per
@@ -219,8 +237,13 @@ export function Phase2({ d, set, Num, money, stats }) {
             ))}
             <div className="assumptions">
               {[
-                ["shelves", "Oven shelves", 1, 3],
-                ["large", "Large per shelf", 1, 12],
+                [
+                  "shelves",
+                  c.trays ? "Small & roll shelves" : "Oven shelves",
+                  1,
+                  3,
+                ],
+                ...(c.trays ? [] : [["large", "Large per shelf", 1, 12]]),
                 ["small", "Small per shelf", 1, 12],
                 ["packs", "Packs per sheet", 1, 12],
                 ["sat", "Sat first bake · hour", 0, 23, 0.25],
@@ -233,11 +256,16 @@ export function Phase2({ d, set, Num, money, stats }) {
               ))}
             </div>
             <p>
-              Trial fit · side by side, {c.large} large pans span{" "}
-              {(c.large * 5.625).toFixed(1)}″ and {c.small} small pans span{" "}
-              {(c.small * 5.0625).toFixed(1)}″ before gaps. Measure the usable
-              rack, leave airflow around pans and verify both shelves brown
-              evenly.
+              Trial fit ·{" "}
+              {c.trays
+                ? ""
+                : c.large +
+                  " large pans span " +
+                  (c.large * 5.625).toFixed(1) +
+                  "″ and "}{" "}
+              {c.small} small pans span {(c.small * 5.0625).toFixed(1)}″ before
+              gaps. Measure the usable rack, leave airflow around pans and
+              verify both shelves brown evenly.
             </p>
             <p>
               {c.packs * d.packSize} rolls per sheet ·{" "}
@@ -442,8 +470,10 @@ export function Phase2({ d, set, Num, money, stats }) {
             </div>
             <p>
               Bulk tubs allow 6 kg each. Starter tubs allow 2 kg each including
-              reserve. Tub counts cover the full order together. Loaf pans
-              double as proofing containers.
+              reserve. Tub counts cover the full order together.{" "}
+              {c.trays
+                ? "Allow fresh sheets for every large load and roll batch for proofing. Allow one cart level per sheet."
+                : "Loaf pans double as proofing containers."}
             </p>
           </section>
         </div>
@@ -514,7 +544,7 @@ export function Phase2({ d, set, Num, money, stats }) {
               Individual peaks can occur at different times.
             </p>
             <p>
-              Allow four covered loaf pans per carrier or one roll sheet per
+              Allow four covered loaf pans per carrier or one half sheet per
               proofing level. Cooling uses a carrier and grid for four loaves or
               twelve rolls. Combine partial groups as needed. Check vertical
               clearance including tray, grid and crown.
@@ -528,8 +558,8 @@ export function Phase2({ d, set, Num, money, stats }) {
             </p>
             <p>
               If everything is shaped together, reserve{" "}
-              {Math.ceil((q[0] + q[1]) / 4) + m.qty[3]} shelf positions for cold
-              storage before baking. Check refrigerator dimensions
+              {Math.ceil((m.qty[4] + q[1]) / 4) + m.qty[3]} shelf positions for
+              cold storage before baking. Check refrigerator dimensions
               independently.
             </p>
           </section>

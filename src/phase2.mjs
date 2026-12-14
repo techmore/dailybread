@@ -55,6 +55,7 @@ export const phaseDefaults = {
 export function simulate(d, q, c) {
   const p = plan({ ...d, qty: q, sold: [0, 0, 0], oven: 0 });
   const cap = [c.large, c.small, c.packs].map((n) => n * c.shelves);
+  if (c.trays) cap[0] = sum(c.trays);
   const runs = q.map((n, i) => Math.ceil(n / cap[i]));
   const days = [],
     loads = [];
@@ -92,27 +93,46 @@ export function simulate(d, q, c) {
     });
   }
   // Reserve all shaped pieces for a session at preheat. Rack space is released on loading.
+  const sheetCount = (n) =>
+    c.trays && n ? (n > Math.max(...c.trays) ? 2 : 1) : 0;
+  const largeSheets = loads
+    .filter((l) => l.i === 0)
+    .reduce((n, l) => n + sheetCount(l.count), 0);
   const events = [];
   days.forEach(({ qty, pre, list }) => {
-    events.push([pre, qty[0] + qty[1], qty[2], 0, 0]);
+    events.push([
+      pre,
+      (c.trays ? 0 : qty[0]) + qty[1],
+      qty[2],
+      0,
+      0,
+      qty[0] ? largeSheets : 0,
+    ]);
     list.forEach((l) => {
       const a = l.i === 2 ? 0 : l.count,
         b = l.i === 2 ? l.count : 0;
       events.push(
-        [l.at, -a, -b, 0, 0],
+        [
+          l.at,
+          c.trays && !l.i ? 0 : -a,
+          -b,
+          0,
+          0,
+          l.i === 0 ? -sheetCount(a) : 0,
+        ],
         [l.out, 0, 0, a, b],
         [l.ready, 0, 0, -a, -b],
       );
     });
   });
   const peak = { proof: 0, cooling: 0, both: 0, carriers: 0 };
-  const space = [0, 0, 0, 0];
+  const space = [0, 0, 0, 0, 0];
   const timeline = [];
   const levels = Math.floor(20 / c.stride);
   for (const [t, ...delta] of events.sort((a, b) => a[0] - b[0])) {
     delta.forEach((v, i) => (space[i] += v));
     const carriers = Math.ceil(space[0] / 4),
-      proof = carriers + Math.ceil(space[1] / c.packs);
+      proof = carriers + space[4] + Math.ceil(space[1] / c.packs);
     const cooling =
       Math.ceil(space[2] / 4) + Math.ceil((space[3] * d.packSize) / 12);
     for (const [k, v] of Object.entries({
@@ -128,8 +148,8 @@ export function simulate(d, q, c) {
     Math.ceil(peak.both / levels),
     peak.carriers,
     peak.cooling,
-    Math.ceil(q[2] / c.packs),
-    q[0],
+    Math.ceil(q[2] / c.packs) + largeSheets,
+    c.trays ? 0 : q[0],
     q[1],
     Math.ceil(p.total / 6000),
     Math.ceil((Math.ceil(p.grams[2] / 10) * 11) / 2000),
@@ -163,7 +183,10 @@ export function simulate(d, q, c) {
 
 export function loadQty(c) {
   return c.byLoad
-    ? [c.large, c.small, c.packs].map((n, i) => c.counts[i] * n * c.shelves)
+    ? [c.large, c.small, c.packs].map(
+        (n, i) =>
+          c.counts[i] * (i === 0 && c.trays ? sum(c.trays) : n * c.shelves),
+      )
     : c.qty;
 }
 

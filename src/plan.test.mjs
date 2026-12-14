@@ -246,3 +246,43 @@ test("larger portions scale costs without changing menu", () => {
   assert.ok(t.unit > 2.4 && t.unit < 2.6);
   assert.equal(defaults.recipe[0], 500);
 });
+
+import { fitPlan, applyFit } from "./fit.mjs";
+test("Wednesday test reserves Friday starter and stays outside the market", () => {
+  const f = fitPlan(defaults, [3, 3]);
+  assert.equal(f.test.total, 6288);
+  assert.equal(f.seed, 71);
+  assert.equal(f.timing.steps.at(-1).a, 2 * 1440 + 990);
+  assert.deepEqual(f.timing.flags, []);
+  assert.equal(f.runs, 2);
+});
+test("Measured tray loads preserve orders and recalculate sheet purchases and cart space", () => {
+  for (const [trays, runs, sheets] of [
+    [[2, 2], 3, 6],
+    [[3, 2], 3, 5],
+    [[0, 3], 4, 4],
+  ]) {
+    const d = applyFit(defaults, trays),
+      c = d.loadPlan;
+    assert.deepEqual(loadQty(c), defaults.qty);
+    assert.equal(d.capacity[0], sum(trays));
+    const m = simulate(d, loadQty(c), c);
+    assert.equal(m.runs[0], runs);
+    assert.equal(m.qty[3], sheets + 2);
+    assert.equal(m.qty[4], 0);
+    assert.equal(m.peak.proof, sheets + 2);
+    assert.deepEqual(loadQty({ ...c, byLoad: true }), [sum(trays) * 2, 8, 4]);
+  }
+});
+
+import { eightPacks } from "./plan.mjs";
+test("Eight-pack migration preserves buns and locked sales", () => {
+  const old = { ...defaults, packSize: 4, qty: [12, 8, 4], price: [12, 8, 6] };
+  assert.deepEqual(eightPacks(old).qty, [12, 8, 2]);
+  assert.equal(eightPacks(old).packSize, 8);
+  const active = { ...old, sold: [0, 0, 1] };
+  assert.equal(eightPacks(active, true), active);
+  const partial = { ...old, qty: [12, 8, 3] };
+  assert.equal(eightPacks(partial), partial);
+  assert.equal(eightPacks(partial, true).qty[2], 2);
+});

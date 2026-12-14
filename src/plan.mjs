@@ -249,3 +249,24 @@ export function refreshPrices(state) {
     ),
   };
 }
+
+// Preserve piece counts. A partial pack needs an explicit rounding decision.
+export function eightPacks(d, roundUp = false) {
+  if (d.packSize !== 4 || d.sold[2]) return d;
+  const rows = [d.qty, ...d.orders, d.batchQty].filter(Boolean);
+  if (!roundUp && rows.some((q) => q[2] % 2)) return d;
+  const convert = (q) => [q[0], q[1], Math.ceil(q[2] / 2)];
+  return {
+    ...d,
+    packSize: 8,
+    roll: 75,
+    price: [...d.price.slice(0, 2), 10],
+    qty: convert(d.qty),
+    orders: d.orders.map(convert),
+    batchQty: d.batchQty && convert(d.batchQty),
+    packs: [4, 1],
+    cooled: [...d.cooled.slice(0, 2), 0],
+    checks: {},
+    weekSteps: {},
+  };
+}

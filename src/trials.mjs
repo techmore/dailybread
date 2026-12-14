@@ -145,7 +145,7 @@ export function conflict(start, end, d) {
   return false;
 }
 export function schedule(d, p, index) {
-  const day = [-1, 1, 4][index] * 1440,
+  const day = [-1, 1, 4, 2][index] * 1440,
     mix = day - 1440 + d.mixAt * 60,
     feed = day - 1440 + d.feedAt * 60,
     shape = mix + 20 + d.bulk * 60,
@@ -183,7 +183,7 @@ export function schedule(d, p, index) {
   if (longest > d.maxCold)
     flags.push("Last load exceeds your cold-proof limit.");
   const ready = end + d.coolHours * 60;
-  const pickups = index === 2 ? [2, 3] : [index];
+  const pickups = index === 3 ? [] : index === 2 ? [2, 3] : [index];
   for (const k of pickups) {
     const qty = k === 3 ? d.qty : d.orders[k];
     if (!qty.some(Boolean)) continue;
