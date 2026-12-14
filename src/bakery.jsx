@@ -166,7 +166,9 @@ function Bakery() {
         "price",
         "cooled",
         "bag",
-        "costs",
+        "packsUSD",
+        "waterUSD",
+        "dollopG",
         "rate",
         "labor",
         "wage",
@@ -451,6 +453,13 @@ function Bakery() {
                       <h3>Weigh for all loads</h3>
                       {formula(grams)}
                       <p>
+                        Set aside another {g(p.brush)} Kirkland for brushing (
+                        {g(p.brush + grams[3])} total including dough),{" "}
+                        {p.oil.toFixed(1)} mL oil for greasing and{" "}
+                        {g(p.serving)} Kerrygold for serving.{" "}
+                        <a href="?view=costs">Adjust amounts →</a>
+                      </p>
+                      <p>
                         These amounts include ripe starter. Count the feed flour
                         and water only in the build above.
                       </p>
@@ -475,6 +484,10 @@ function Bakery() {
                               : ""}
                           </h3>
                           {formula(l.grams)}
+                          <p>
+                            Grease with {l.oil.toFixed(1)} mL olive oil. Allow{" "}
+                            {g(l.brush)} melted Kirkland per coat for this load.
+                          </p>
                           {check(
                             j + "m",
                             time(l.mix) +
@@ -488,11 +501,25 @@ function Bakery() {
                               ", shape and proof until puffy.",
                           )}
                           {check(
-                            j + "b",
+                            j + "in",
                             time(l.start) +
-                              " – " +
-                              time(l.end) +
-                              " · Bake, then move to racks.",
+                              (l.brush
+                                ? " · Brush lightly with Kirkland and bake."
+                                : " · Start baking."),
+                          )}
+                          {check(
+                            j + "turn",
+                            time((l.start + l.end) / 2) +
+                              (d.middle && l.brush
+                                ? " · Rotate and brush again."
+                                : " · Rotate pans."),
+                          )}
+                          {check(
+                            j + "out",
+                            time(l.end) +
+                              (l.brush
+                                ? " · Remove, brush warm tops and cool on racks."
+                                : " · Remove and cool on racks."),
                           )}
                         </div>
                       ))}
@@ -525,6 +552,13 @@ function Bakery() {
                           d.qty[2] +
                           " four-packs.",
                       )}
+                      {p.serving > 0 &&
+                        check(
+                          "serve",
+                          "Serve " +
+                            g(d.dollopG) +
+                            " Kerrygold per loaf or four-pack.",
+                        )}
                       <a href="?view=store">Record sales →</a>
                     </section>
                   </>
@@ -594,7 +628,7 @@ function Bakery() {
             {stats([
               ["Large dough", g(p.weights[0])],
               ["Hydration", p.hydration.toFixed(1) + "%"],
-              ["Salt", p.salt.toFixed(1) + "%"],
+              ["Added salt", p.salt.toFixed(1) + "%"],
               ["Four-pack", g(p.weights[2])],
             ])}
             <div className="layout">
@@ -642,9 +676,9 @@ function Bakery() {
                   </p>
                   <p>
                     Four tablespoons of butter and 40 g honey give a tender,
-                    lightly sweet loaf. Watch the crust as it browns. Try 11 g
-                    salt in the base recipe. The original 20 g would be 3.6% of
-                    flour.
+                    lightly sweet loaf. Watch the crust as it browns. The 11 g
+                    of added salt excludes salt in the butter. For a milder
+                    loaf, try 10 g.
                   </p>
                   <a href="https://www.kingarthurbaking.com/pro/reference/salt">
                     King Arthur baking reference ↗
@@ -764,12 +798,46 @@ function Bakery() {
               </div>
               <aside>
                 <section>
-                  <h2>Ingredients · $/kg</h2>
+                  <h2>Costco · line totals ($)</h2>
                   <p>
-                    Trial rates. Starter uses equal weights of flour and water.
-                    Retained starter is inventory.
+                    Enter the total paid for each line. Flour covers three 12 lb
+                    bags. Starter is equal parts flour and water.
                   </p>
-                  {ingredients.map((n, i) => i !== 2 && row("costs", n, i))}
+                  {[
+                    "King Arthur flour · 36 lb",
+                    "Kirkland honey · 5 lb",
+                    "Diamond Crystal iodized salt · 4 lb",
+                    "Kirkland salted butter · 4 lb",
+                    "Kerrygold salted · 2 lb",
+                    "Kirkland olive oil · 3 L",
+                  ].map((n, i) => row("packsUSD", n, i))}
+                  {row("waterUSD", "Water · $/kg")}
+                  <p>
+                    Cart {money(sum(d.packsUSD.slice(0, 5)))} plus oil ·{" "}
+                    {money(sum(d.packsUSD))} total.
+                  </p>
+                </section>
+                <section>
+                  <h2>Finishing & serving</h2>
+                  <p>
+                    Trial amounts per large loaf, scaled by dough weight. Oil is
+                    for greasing. Brushing butter is extra.
+                  </p>
+                  {row("oilML", "Oil · mL")}
+                  {row("brushG", "Kirkland · g per coat")}
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={d.middle}
+                      onChange={(e) => update("middle", e.target.checked)}
+                    />
+                    Brush at rotation too
+                  </label>
+                  {row("dollopG", "Kerrygold · g per sale unit")}
+                  <p>
+                    One dollop per loaf or four-pack · {money(p.perDollop)}{" "}
+                    each. Enter zero to skip.
+                  </p>
                 </section>
                 <section>
                   <h2>Bag & label · $</h2>

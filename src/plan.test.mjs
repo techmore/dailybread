@@ -34,3 +34,16 @@ test("split loads conserve dough and costs", () => {
       else assert.equal(p.direct, 0);
     }
 });
+test("Costco cart and finishes", () => {
+  const p = plan(defaults),
+    two = plan({ ...defaults, middle: false });
+  assert.equal(sum(defaults.packsUSD).toFixed(2), "99.89");
+  assert.equal(p.serving, 91);
+  assert.ok(
+    Math.abs(p.food - two.food - ((p.brush / 3) * 10.2) / (4 * 453.59237)) <
+      1e-8,
+  );
+  assert.equal(p.total, two.total);
+  assert.equal(p.loads[0].brush, 12);
+  assert.equal(p.loads[0].oil, 18);
+});

@@ -5,7 +5,12 @@ export const defaults = {
   small: 600,
   roll: 85,
   recipe: [500, 340, 100, 57, 40, 11],
-  costs: [2.08, 0, 0, 10, 12, 2.26],
+  packsUSD: [32.64, 16.56, 2.15, 10.2, 17.01, 21.33],
+  waterUSD: 0,
+  oilML: 3,
+  brushG: 2,
+  middle: true,
+  dollopG: 7,
   bag: [0.25, 0.2, 0.18],
   rate: 0.17,
   oven: 0,
@@ -32,9 +37,9 @@ export const ingredients = [
   "Bread flour",
   "Water",
   "Ripe starter",
-  "Unsalted butter",
+  "Kirkland salted butter",
   "Honey",
-  "Salt",
+  "Added salt",
 ];
 export const sum = (a) => a.reduce((x, y) => x + y, 0);
 export function plan(d) {
@@ -42,9 +47,18 @@ export function plan(d) {
     large = sum(d.recipe),
     weights = [large, d.small, d.roll * 4];
   const parts = (g) => d.recipe.map((x) => (x * g) / large);
+  const lb = 453.59237;
+  const [flour, honey, salt, butter, serve, oil] = d.packsUSD.map(
+    (v, i) => v / [36 * lb, 5 * lb, 4 * lb, 4 * lb, 2 * lb, 3000][i],
+  );
+  const rates = [flour, d.waterUSD / 1000, 0, butter, honey, salt];
+  const passes = d.middle ? 3 : 2;
+  const finish = (d.brushG * passes * butter + d.oilML * oil) / large;
+  const perDollop = d.dollopG * serve;
   const cost = (g) =>
-    sum(parts(g).map((x, i) => (x * d.costs[i]) / 1000)) +
-    (parts(g)[2] * (d.costs[0] + d.costs[1])) / 2000;
+    sum(parts(g).map((x, i) => x * rates[i])) +
+    (parts(g)[2] * (rates[0] + rates[1])) / 2 +
+    g * finish;
   const total = sum(weights.map((x, i) => x * d.qty[i])),
     grams = parts(total);
   const loads = [];
@@ -64,6 +78,8 @@ export function plan(d) {
         end,
         mix,
         shape,
+        brush: (count * weights[i] * d.brushG) / large,
+        oil: (count * weights[i] * d.oilML) / large,
         mass: count * weights[i],
         grams: parts(count * weights[i]),
       });
@@ -83,7 +99,7 @@ export function plan(d) {
     };
   });
   const power = ovens[d.oven].power,
-    food = cost(total),
+    food = cost(total) + sum(d.qty) * perDollop,
     bags = sum(d.qty.map((q, i) => q * d.bag[i]));
   const revenue = (arr) => sum(arr.map((q, i) => q * d.price[i]));
   const gross = revenue(d.qty),
@@ -91,10 +107,15 @@ export function plan(d) {
     labor = total ? d.labor * d.wage : 0;
   const direct = food + bags + power;
   const unit = weights.map(
-    (g, i) => cost(g) + d.bag[i] + (total ? (power * g) / total : 0),
+    (g, i) =>
+      cost(g) + perDollop + d.bag[i] + (total ? (power * g) / total : 0),
   );
   const seed = total ? Math.ceil((grams[2] + d.reserve) / 11) : 0;
   return {
+    brush: (total * passes * d.brushG) / large,
+    oil: (total * d.oilML) / large,
+    serving: sum(d.qty) * d.dollopG,
+    perDollop,
     weights,
     grams,
     parts,
