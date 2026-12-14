@@ -1,3 +1,5 @@
+import { ROI } from "./roi.jsx";
+import { closeMarket } from "./roi.mjs";
 import { Prep } from "./prep.jsx";
 import { Materials } from "./materials.jsx";
 import { Batch } from "./batch.jsx";
@@ -46,6 +48,11 @@ function read() {
       refreshPrices({
         ...defaults,
         ...saved,
+        rate:
+          saved.rate === 0.17 && !saved.rateVersion
+            ? defaults.rate
+            : (saved.rate ?? defaults.rate),
+        rateVersion: 1,
         menuRevision: saved.menuRevision ?? 1,
         packSize: saved.packSize ?? 4,
         smallCapacity:
@@ -337,14 +344,13 @@ function Bakery() {
   const clear = () => {
     if (
       confirm(
-        "Start a new Saturday? This clears sales, checks and oven notes. Previously locked default loaf prices will update to the new menu.",
+        "Start a new Saturday? This banks the market’s equipment reserve and clears sales, checks and oven notes. Previously locked default loaf prices will update to the new menu.",
       )
     )
       set(
         eightPacks(
           refreshPrices({
-            ...d,
-            sold: [0, 0, 0],
+            ...closeMarket(d),
             checks: {},
             weekSteps: {},
             notes: "",
@@ -390,7 +396,7 @@ function Bakery() {
                   "Oven trials",
                   "Weekly orders",
                   "Batch calculator",
-                  "Scale",
+                  "Oven payback & savings",
                   "Home bakery preparation",
                 ][page]
               }
@@ -404,6 +410,7 @@ function Bakery() {
             view first.
           </p>
         )}
+        {page === 7 && <ROI {...{ d, set, p, money, stats, Num }} />}
         {page === 8 && <Prep d={d} set={set} />}
         {page === 6 && <Batch {...{ d, set, stats, money, Num }} />}
         {page === 5 && <Week {...{ d, set, money, stats, row }} />}
@@ -426,7 +433,17 @@ function Bakery() {
             <div className="layout">
               <section>
                 <h2>Market menu</h2>
-                <p><a href="?view=prep">Before selling · PA home bakery checklist →</a></p>
+                <p>
+                  <a href="?view=scale#fund">
+                    Equipment fund · {money((d.roi?.reserve ?? 1) * d.sold[0])}{" "}
+                    this market →
+                  </a>
+                </p>
+                <p>
+                  <a href="?view=prep">
+                    Before selling · PA home bakery checklist →
+                  </a>
+                </p>
                 <a href="?view=trials">
                   Wednesday oven test · plan Friday loads →
                 </a>
@@ -926,7 +943,7 @@ function Bakery() {
                     one preheat per oven. Replace estimates with measured use
                     after the trial.
                   </p>
-                  {row("rate", "Electricity · $/kWh")}
+                  {row("rate", "Electricity · $/kWh", null, 0, 10, 0.001)}
                   {p.ovens.map((o, i) => (
                     <div className="load" key={i}>
                       <h3>

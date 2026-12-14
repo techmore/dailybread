@@ -1,6 +1,6 @@
 const query = new URLSearchParams(location.search);
 if (
-  query.get("view") === "scale" ||
+  (query.get("view") === "scale" && query.has("page")) ||
   (!query.has("view") &&
     [
       "model",

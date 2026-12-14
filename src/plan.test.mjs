@@ -286,3 +286,53 @@ test("Eight-pack migration preserves buns and locked sales", () => {
   assert.equal(eightPacks(partial), partial);
   assert.equal(eightPacks(partial, true).qty[2], 2);
 });
+
+import { estimate, settings, closeMarket, options, run } from "./roi.mjs";
+test("oven comparison charges one preheat, reuses retained heat, and caps sales", () => {
+  const r = settings(defaults);
+  r.home.capacity = 4;
+  r.extra = 20;
+  const m = estimate(defaults, r);
+  assert.equal(m.old.time, 185);
+  assert.equal(m.same.time, 130);
+  assert.equal(m.extra, 6);
+  assert.equal(m.hours, (55 * 52) / 60);
+  assert.ok(Math.abs(m.old.kwh - 4.85) < 1e-6);
+  assert.equal(run({ ...options[0], again: 1, hold: 0.1 }, 12).kwh, 4.1);
+  assert.equal(estimate(defaults, { ...r, base: 10, extra: 2 }).extra, 0);
+});
+test("solar is limited to oven energy and excluded from standalone payback", () => {
+  const r = settings(defaults);
+  const m = estimate(defaults, {
+    ...r,
+    solar: 100000,
+    share: 100,
+    solarCost: 100,
+  });
+  assert.equal(m.solarUsed, m.actual.kwh * 52);
+  assert.equal(m.payback, Infinity);
+  assert.equal(m.payback, estimate(defaults).payback);
+  assert.ok(Number.isFinite(m.combined));
+  assert.equal(m.need, null);
+});
+test("fund tracks actual sales once across market resets independently of payback", () => {
+  const d = { ...defaults, sold: [5, 3, 1] };
+  assert.equal(estimate(d).balance, 5);
+  assert.equal(estimate(d).fundAnnual, 1248);
+  const closed = closeMarket(closeMarket(d));
+  assert.equal(estimate(closed).balance, 5);
+  assert.equal(
+    estimate({ ...closed, roi: { ...closed.roi, reserve: 2 } }).balance,
+    5,
+  );
+  assert.equal(estimate({ ...d, roi: { opening: 1500 } }).fundMonths, 0);
+});
+test("family trial scales starter and costs without touching Store", () => {
+  const r = settings(defaults),
+    m = estimate(defaults, { ...r, family: true });
+  assert.equal(m.starter(4), 459);
+  assert.equal(m.starter(6), 688);
+  assert.equal(m.build, 1405);
+  assert.ok(m.margin < estimate(defaults).margin);
+  assert.equal(plan(defaults).weights[0], 1048);
+});

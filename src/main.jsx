@@ -922,7 +922,7 @@ function Nav({ page, setPage }) {
       <button className="brand" onClick={() => setPage('overview')}>
         <ChefHat size={22} /> Scale
       </button>
-      <nav><button onClick={() => window.location.search='?view=store'}>← Store</button>
+      <nav><button onClick={() => window.location.search='?view=store'}>← Store</button><button onClick={() => window.location.search='?view=scale'}>Oven ROI</button>
         {[
           ['overview', 'Project'],
           ['model', 'Model'],
