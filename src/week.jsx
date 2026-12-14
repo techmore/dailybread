@@ -393,6 +393,9 @@ export function Week({ d, set, money, stats, row }) {
           <section>
             <h2>Proofing & cooling</h2>
             <p>
+              <a href="?view=batch">Step through oven loads in Batch →</a>
+            </p>
+            <p>
               Peak session, with all loaves shaped before refrigeration. Reuse
               these across the week.
             </p>

@@ -1,3 +1,4 @@
+import { Batch } from "./batch.jsx";
 import { Trials } from "./trials.jsx";
 import { weekly } from "./plan.mjs";
 import { Week } from "./week.jsx";
@@ -5,6 +6,7 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   CalendarDays,
+  Layers,
   ClipboardList,
   Wheat,
   Store,
@@ -139,7 +141,16 @@ function Num({ value, on, min = 0, max = 9999, step = 0.01, label, locked }) {
     />
   );
 }
-const tabs = ["Store", "Process", "Recipe", "Costs", "Trials", "Week", "Scale"],
+const tabs = [
+    "Store",
+    "Process",
+    "Recipe",
+    "Costs",
+    "Trials",
+    "Week",
+    "Batch",
+    "Scale",
+  ],
   icons = [
     Store,
     Clock3,
@@ -147,6 +158,7 @@ const tabs = ["Store", "Process", "Recipe", "Costs", "Trials", "Week", "Scale"],
     Scale,
     ClipboardList,
     CalendarDays,
+    Layers,
     ChartNoAxesCombined,
   ];
 const ovenNames = ["Full-size oven", "Toaster oven"];
@@ -352,6 +364,7 @@ function Bakery() {
                   "Batch economics",
                   "Oven trials",
                   "Weekly orders",
+                  "Batch calculator",
                 ][page]
               }
             </h1>
@@ -364,6 +377,7 @@ function Bakery() {
             view first.
           </p>
         )}
+        {page === 6 && <Batch {...{ d, set, stats, money, Num }} />}
         {page === 5 && <Week {...{ d, set, money, stats, row }} />}
         {page === 4 && <Trials {...{ d, p, set, row, money, stats }} />}
         {page === 0 && (

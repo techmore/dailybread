@@ -569,3 +569,130 @@ input[type="file"] {
     grid-template-columns: 1fr 1fr;
   }
 }
+.mix,
+.choices,
+.loadnav,
+.loadlist button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mix {
+  justify-content: space-around;
+  flex-wrap: wrap;
+}
+.mixbar .switch {
+  max-width: 600px;
+  margin: 0 auto 18px;
+}
+.mixbar p {
+  text-align: center;
+  margin: 16px 0 0;
+}
+.mixbar small {
+  margin-bottom: 6px;
+}
+.mixbar .step input[type="number"] {
+  width: 52px;
+}
+.loadnav {
+  background: var(--ink);
+  color: white;
+  padding: 9px;
+  border-radius: 10px 10px 0 0;
+}
+.loadnav button {
+  color: var(--ink);
+  padding: 4px;
+}
+.focusload {
+  background: #e9e9d8;
+  padding: 18px;
+  border-radius: 0 0 10px 10px;
+  margin-bottom: 12px;
+}
+.focusload .formula {
+  margin-bottom: 0;
+}
+.loadlist {
+  max-height: 310px;
+  overflow: auto;
+}
+.loadlist button {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  padding: 12px 8px;
+  font-weight: 400;
+}
+.loadlist button[aria-pressed="true"] {
+  color: var(--accent);
+  background: #f8eee1;
+}
+@media (max-width: 1080px) {
+  nav a {
+    padding-inline: 4px;
+    gap: 4px;
+  }
+  .brand {
+    font-size: 24px;
+  }
+}
+@media (max-width: 700px) {
+  .mix {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+    gap: 14px 4px;
+  }
+  .mixbar .switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .choices button {
+    padding: 8px;
+  }
+  .loadlist button {
+    display: grid;
+    text-align: left;
+    grid-template-columns: 1fr 2fr;
+  }
+  .loadlist button span:last-child {
+    grid-column: 2;
+  }
+  .focusload .formula {
+    grid-template-columns: 1fr;
+  }
+  .focusload b {
+    float: right;
+  }
+  .batches h2 {
+    font-size: 24px;
+  }
+  nav a {
+    padding-inline: 1px;
+    font-size: 10px;
+  }
+  .batches .step button {
+    width: 34px;
+  }
+}
+@media print {
+  .loadlist {
+    max-height: none;
+    overflow: visible;
+  }
+  .loadlist button {
+    display: flex;
+  }
+  .loadnav button,
+  .choices,
+  .mix > div:last-child,
+  .mixbar .switch {
+    display: none;
+  }
+  .loadnav {
+    color: black;
+  }
+}

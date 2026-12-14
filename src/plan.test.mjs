@@ -122,3 +122,24 @@ test("proofing kit sized for peak, not weekly total", () => {
     17,
   );
 });
+import { batch } from "./batch.mjs";
+test("batch timing, starter, rack overlap and tub sizing", () => {
+  const six = batch(defaults, [6, 0, 0]);
+  assert.equal(six.total, 6288);
+  assert.equal(six.seed, 60);
+  assert.equal(six.gear.tubs, 2);
+  assert.equal(six.racks, 2);
+  assert.equal(six.elapsed, 255);
+  const big = batch(defaults, [17, 0, 0]);
+  assert.deepEqual(
+    big.loads.map((x) => x.count),
+    [6, 6, 5],
+  );
+  assert.equal(big.baking, 135);
+  assert.equal(big.elapsed, 365);
+  assert.equal(big.ready - big.pre, big.elapsed);
+  assert.equal(big.racks, 5);
+  assert.equal(batch({ ...defaults, coolHours: 1 }, [17, 0, 0]).racks, 3);
+  assert.equal(batch(defaults, [0, 0, 0]), null);
+  assert.equal(batch(defaults, null, 2, true).total, 9708);
+});
